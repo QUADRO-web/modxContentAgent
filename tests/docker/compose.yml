@@ -1,0 +1,25 @@
+# Testumgebung: eine Kopie von kickstart-ai mit eingehängtem Extra. Start: tests/docker/setup.sh
+name: contentagent-test
+services:
+  web:
+    build:
+      context: .
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.1}
+    ports: ["127.0.0.1:${PORT:-8099}:80"]
+    depends_on:
+      db: { condition: service_healthy }
+    volumes:
+      - ./site:/var/www/site
+      - ../../core/components/contentagent:/var/www/site/public/core/components/contentagent
+      - ../../assets/components/contentagent:/var/www/site/public/assets/components/contentagent
+      - ../..:/var/www/extra
+  db:
+    image: mysql:8.0
+    environment: { MYSQL_ROOT_PASSWORD: test, MYSQL_DATABASE: modx }
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -ptest --silent"]
+      interval: 3s
+      retries: 40

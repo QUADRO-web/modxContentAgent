@@ -1,0 +1,9 @@
+{
+    "name": "quadro-web/contentagent",
+    "description": "MCP server for MODX 3 with ContentBlocks support",
+    "type": "modx-extra",
+    "license": "GPL-2.0-or-later",
+    "require": { "php": ">=8.1", "ezyang/htmlpurifier": "^4.17" },
+    "config": { "platform": { "php": "8.1.0" }, "optimize-autoloader": true },
+    "autoload": { "psr-4": { "ContentAgent\\": "src/" } }
+}

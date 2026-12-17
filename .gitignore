@@ -1,0 +1,6 @@
+config.core.php
+.DS_Store
+/core/components/contentagent/vendor/
+/tests/docker/site/
+/tests/docker/.env
+/node_modules/
