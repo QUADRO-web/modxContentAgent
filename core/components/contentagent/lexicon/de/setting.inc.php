@@ -1,6 +1,6 @@
 <?php
 $_lang['area_contentagent_1_access'] = '1 · Zugang';
-$_lang['area_contentagent_2_upload'] = '2 · Bild-Upload';
+$_lang['area_contentagent_2_upload'] = '2 · Bilder';
 $_lang['setting_contentagent.base_url'] = 'Adresse der Website';
 $_lang['setting_contentagent.base_url_desc'] = 'Nur nötig, wenn site_url nicht die öffentliche Adresse ist, z. B. https://www.example.de. Leer = site_url.';
 $_lang['setting_contentagent.redirect_hosts'] = 'Erlaubte Anwendungen';
@@ -15,3 +15,9 @@ $_lang['setting_contentagent.upload_max_side'] = 'Längste Seite in Pixel';
 $_lang['setting_contentagent.upload_max_side_desc'] = 'Bilder mit einer längeren Seite werden abgelehnt.';
 $_lang['setting_contentagent.upload_minutes'] = 'Gültigkeit in Minuten';
 $_lang['setting_contentagent.upload_minutes_desc'] = 'So lange lässt sich ein Upload-Link öffnen.';
+$_lang['setting_contentagent.calls_per_minute'] = 'Aufrufe je Minute';
+$_lang['setting_contentagent.calls_per_minute_desc'] = 'So viele Aufrufe darf ein Benutzer über seine KI-Agenten in einer Minute stellen. Schützt vor Endlosschleifen. 0 = unbegrenzt.';
+$_lang['setting_contentagent.log_days'] = 'Protokoll aufbewahren (Tage)';
+$_lang['setting_contentagent.log_days_desc'] = 'Ältere Einträge löscht ContentAgent selbst. 0 = nie.';
+$_lang['setting_contentagent.optimize_crops'] = 'Zuschnitte optimieren';
+$_lang['setting_contentagent.optimize_crops_desc'] = 'Verkleinert Zuschnitte über ImageOptim. Wirkt nur, wenn das Extra ImageOptimOnUpload installiert, aktiv und eingerichtet ist. Jeder Zuschnitt zählt dort als ein Bild.';

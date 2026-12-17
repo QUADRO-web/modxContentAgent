@@ -1,6 +1,6 @@
 # ContentAgent – Architekturplan
 
-Stand: 17.12.2026 · Schritt 5 von 6 fertig
+Stand: 17.12.2026 · alle 6 Schritte umgesetzt, Test mit claude.ai offen
 
 ContentAgent ist ein MODX-3-Extra mit eingebautem MCP-Server. Redakteure verbinden Claude oder einen anderen MCP-fähigen Agenten mit ihrer Website und bearbeiten dort Ressourcen, ContentBlocks-Inhalte und Bilder mit ihren eigenen MODX-Rechten.
 
@@ -127,7 +127,9 @@ Das Plugin greift, aber nur teilweise:
 
 ContentBlocks verkleinert beim Hochladen selbst auf `contentblocks.image.max_upload_width` und `_height`. Im Kickstart sind das 4096 px, dort gilt also dieser Wert. Im Kickstart steht außerdem `imageoptimonupload.options` auf `3000`. Mit aktivem Plugin werden Originale dort auf 3000 px begrenzt. Für die vorhandenen Zuschnitte (höchstens 2500 px) reicht das.
 
-Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schritt 6 misst deshalb zuerst echte Dateigrößen. Danach fällt die Wahl, voraussichtlich ImageOptimOnUpload um die Zuschnitte zu erweitern.
+Deshalb schickt `Media/Optimizer` fertige Zuschnitte selbst an ImageOptim, mit dem Zugang und den Einstellungen des Plugins. Das geschieht nur, wenn das Plugin aktiv ist, und lässt sich mit `contentagent.optimize_crops` abschalten. Übernommen wird eine Antwort nur, wenn Format und Maße stimmen und die Datei kleiner ist.
+
+Gemessen mit vier Fotos (4000 px, Feld 41 aus dem Kickstart): Der Zuschnitt `standard` hat als JPG 280 bis 785 KB. Besucher bekommen über pThumb WebP mit 43 bis 210 KB. Die Optimierung der Zuschnitte hilft also vor allem Feldern, die den Zuschnitt direkt ausgeben.
 
 ## 6. Werkzeuge
 
@@ -161,7 +163,8 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 - **Uploads:** Echter Dateityp wird geprüft, Token mit 256 Bit, nur der Hash gespeichert, gebunden an Benutzer und Ziel.
 - **Gleichzeitige Aufrufe:** Änderungen an derselben Seite laufen nacheinander (Datenbank-Sperre je Seite). Sonst könnten zwei Aufrufe mit derselben `revision` einander überschreiben.
 - **Protokoll:** Jeder Werkzeugaufruf wird mit Benutzer, Seite, Ergebnis und Kurzfassung gespeichert, ohne vollständige Inhalte.
-- **Limits:** Aufrufe je Benutzer, Anmeldeversuche, Inhaltsgröße.
+- **Limits:** 120 Aufrufe je Benutzer und Minute, 2 MB je Anfrage, 100 Registrierungen je Stunde. Anmeldeversuche begrenzt MODX selbst.
+- **Aufbewahrung:** Protokoll 180 Tage, Upload-Links 30 Tage. `Support/Cleanup` räumt einmal am Tag beim ersten Aufruf auf.
 
 ## 8. Datenmodell
 
@@ -180,7 +183,7 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 |---|---|
 | **Benutzerrechte ohne Manager-Sitzung.** Bestätigt: Ohne laufende Sitzung gibt MODX alle Rechte frei, auch anonym. | Gelöst: `Security/AgentModX` führt die Sitzung nur im Speicher, Rechte werden immer geprüft. Alle Endpunkte müssen diese Klasse statt `modX` verwenden. |
 | **Andere Extras beim Speichern.** SEO Suite setzt ohne Formulardaten die Angaben zu Sitemap und Canonical zurück, der MODX-Prozessor alle nicht übergebenen TVs. | Gelöst und getestet. Weitere Extras, die beim Speichern `$_POST` lesen, vor dem Einsatz prüfen. |
-| **OAuth-Discovery.** Die `.htaccess` des Kickstarts reicht `/.well-known/` nicht an MODX weiter. | Gelöst für Apache: Discovery-Adresse unter `assets/components/contentagent/oauth.php/` mit eigener `.htaccess`. Nginx braucht eine Serverregel. Die Verbindungsprüfung zeigt, was fehlt. |
+| **OAuth-Discovery.** Die `.htaccess` des Kickstarts reicht `/.well-known/` nicht an MODX weiter. | Gelöst für Apache: Discovery-Adresse unter `assets/components/contentagent/oauth.php/` mit eigener `.htaccess`. Nginx braucht eine Serverregel (geprüft, siehe `docs/admin.md`). Die Verbindungsprüfung zeigt, was fehlt. |
 | **Erreichbarkeit.** Claude verbindet sich aus der Cloud, per HTTPS auf Port 443. | Lokal mit Claude Code und MCP Inspector testen, mit claude.ai auf einem öffentlichen Dev-Host. Ein Passwortschutz per Basic Auth braucht eine Ausnahme für die Endpunkte. |
 | **Ausgaben anderer Plugins.** ImageOptimOnUpload gibt bei API-Fehlern Text aus und würde die JSON-Antwort zerstören. | Ausgaben abfangen und ins MODX-Log schreiben. |
 | **Speicherbedarf** bei Bildern mit 5000 px. | Gelöst: Gemessen sind bis zu 16 Byte je Pixel. ContentAgent hebt das Speicherlimit für diesen Aufruf bei Bedarf auf höchstens 1 GB an, sonst wird das Bild verständlich abgelehnt. |
@@ -192,6 +195,6 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 3. **MCP-Server** (fertig): alle Werkzeuge außer Upload, mit Test-Token, Prüfung im MCP Inspector
 4. **Bild-Upload** (fertig)
 5. **OAuth und Manager-Seite** (fertig), dazu ein installierbares Testpaket `0.1.0-beta1`
-6. **Härtung** (Limits, Aufbewahrung von Protokoll und Upload-Links), **Bildoptimierung, Anleitungen**, Transport-Paket 1.0.0
+6. **Härtung** (fertig: Limits, Aufbewahrung von Protokoll und Upload-Links), **Bildoptimierung, Anleitungen**, Transport-Paket. Nach dem Test mit claude.ai wird aus `1.0.0-rc1` die Version `1.0.0`
 
 Pflichttests: fremder Kontext und fremde Ressourcengruppe, gesperrte Ressource, veraltete `revision`, unveränderte Nachbarblöcke, verschiedene Zuschnitte je Feld, Repeater und verschachtelte Layouts, abgelaufener und wiederverwendeter Upload-Link, falscher Dateityp, zu große Datei.

@@ -13,6 +13,6 @@ Editors find the address and their own connections in the user menu under "AI ag
 
 On nginx, add this rule, because the .htaccess is not used there:
 
-    location ~ ^/assets/components/contentagent/oauth\.php/ {
+    location ^~ /assets/components/contentagent/oauth.php/ {
         rewrite ^ /assets/components/contentagent/oauth.php last;
     }

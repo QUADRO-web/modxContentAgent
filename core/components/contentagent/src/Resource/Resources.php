@@ -237,7 +237,7 @@ class Resources
             throw new AgentException(AgentException::FAILED, 'Die Seite wurde angelegt, kann aber nicht gelesen werden.');
         }
 
-        return $this->result($resource, $changes);
+        return $this->result($resource, $changes) + ($this->usesBlocks($resource) ? ['refs' => $this->document($resource)->outline()] : []);
     }
 
     /** Seitenfelder und TVs ändern. */
@@ -286,7 +286,9 @@ class Resources
         }
         $document->apply($operations);
 
-        return $this->save($resource, ['contentblocks' => $document->toJson()], $document->changes);
+        $result = $this->save($resource, ['contentblocks' => $document->toJson()], $document->changes);
+
+        return $result + ['refs' => $this->document($this->find($id))->outline()];
     }
 
     public function setPublished(int $id, bool $published, string $revision): array
@@ -636,6 +638,7 @@ class Resources
         $result = $this->summary($resource) + [
             'changes' => $changes,
             'revision' => $this->revision($resource),
+            'url' => $this->modx->makeUrl($resource->get('id'), $resource->get('context_key'), '', 'full'),
             'edit_url' => rtrim((string) $this->modx->getOption('site_url'), '/') . $this->modx->getOption('manager_url') . '?a=resource/update&id=' . $resource->get('id'),
         ];
         if ($warnings = $this->service->warnings()) {

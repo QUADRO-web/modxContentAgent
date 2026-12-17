@@ -110,9 +110,12 @@ class FieldValue
                 break;
             case 'textfield':
             case 'textarea':
-            case 'video':
             case 'color_picker':
                 $data->value = $this->html->text(self::string($value['value'] ?? $value, $name), (string) ($old->value ?? ''));
+                break;
+            case 'video':
+                $video = trim(self::string($value['value'] ?? $value, $name));
+                $data->value = $video === ($old->value ?? null) ? $video : self::videoId($video, $name);
                 break;
             case 'dropdown':
                 $selected = self::string($value['value'] ?? $value, $name);
@@ -326,6 +329,18 @@ class FieldValue
         $columns = $result ? max(array_map('count', $result)) : 0;
 
         return array_map(static fn (array $row) => array_pad($row, $columns, ''), $result);
+    }
+
+    /** ContentBlocks speichert nur die ID. Agenten übergeben meist die ganze Adresse. */
+    private static function videoId(string $video, string $name): string
+    {
+        if ($video === '' || preg_match('/^[A-Za-z0-9_-]{11}$/', $video)) {
+            return $video;
+        }
+        if (preg_match('~^https?://(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:\S*&)?v=|embed/|shorts/|live/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~', $video, $match)) {
+            return $match[1];
+        }
+        throw AgentException::invalid('„' . $name . '“ erwartet die Adresse oder ID eines YouTube-Videos.');
     }
 
     private static function focus(mixed $focus): array

@@ -26,7 +26,7 @@ class Server
         Ablauf beim Bearbeiten: search_resources oder get_resource_tree → get_resource → bei Seiten mit editor „contentblocks“ list_blocks → edit_blocks. Seitentitel, Teaser und TVs ändert update_resource.
 
         - Jede Änderung braucht die revision aus dem letzten Lesen oder Speichern. Bei „conflict“ neu lesen und die Änderung auf dem neuen Stand wiederholen.
-        - Referenzen wie „0.main.2“ gelten nur für den Stand, der gelesen wurde. Nach jedem Speichern neu lesen, bevor weitere Blöcke geändert werden.
+        - Referenzen wie „0.main.2“ gelten nur für den Stand, der gelesen wurde. Nach edit_blocks gelten die Referenzen unter refs in dessen Ergebnis, zusammen mit der neuen revision.
         - Neue Seiten sind unveröffentlicht. Änderungen an veröffentlichten Seiten sind sofort sichtbar: erst zeigen, was sich ändert, und den Redakteur fragen. Danach mit confirm_live: true aufrufen.
         - Veröffentlichen oder Zurückziehen nur, wenn der Redakteur es ausdrücklich verlangt.
         - Bilder müssen in der Website liegen: vorhandene mit list_media suchen. Für neue request_image_upload aufrufen, dem Redakteur den Link zeigen und warten, bis er fertig ist, dann get_upload_result. Zuschnitte entstehen automatisch passend zum Feld; focus bestimmt, was sichtbar bleibt. Zu jedem Bild einen Alt-Text setzen, wenn das Feld einen Titel hat.

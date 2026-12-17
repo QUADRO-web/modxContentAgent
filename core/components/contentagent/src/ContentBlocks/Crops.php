@@ -5,6 +5,7 @@ namespace ContentAgent\ContentBlocks;
 use ContentAgent\AgentException;
 use ContentAgent\Media\Image;
 use ContentAgent\Media\Library;
+use ContentAgent\Media\Optimizer;
 use MODX\Revolution\modX;
 
 /**
@@ -15,7 +16,7 @@ class Crops
 {
     public const INPUTS = ['image', 'image_with_title', 'gallery'];
 
-    public function __construct(private modX $modx, private \ContentBlocks $cb, private Library $library)
+    public function __construct(private modX $modx, private \ContentBlocks $cb, private Library $library, private Optimizer $optimizer)
     {
     }
 
@@ -121,6 +122,7 @@ class Crops
     public function create(array $field, Image $image, array $focus, int $resourceId, array &$warnings): \stdClass
     {
         $crops = new \stdClass();
+        $files = [];
         foreach (self::definitions($field) as $key => $definition) {
             $rect = self::rectangle($definition, $image->width, $image->height, $focus);
             if ($rect['targetWidth'] > $rect['width'] || $rect['targetHeight'] > $rect['height']) {
@@ -158,7 +160,9 @@ class Crops
                 'targetHeight' => $rect['targetHeight'],
                 'url' => $url,
             ];
+            $files[] = $this->library->localPath($url, $image->sourceId);
         }
+        $this->optimizer->optimize(array_filter($files));
 
         return $crops;
     }

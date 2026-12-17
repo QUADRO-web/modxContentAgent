@@ -64,6 +64,11 @@ class Toolbox
     /** Ergebnis für tools/call. Fehler gehen als Text an den Agenten, damit er reagieren kann. */
     public function call(string $name, array $arguments): array
     {
+        if ($this->service->limitReached()) {
+            $message = ['error' => 'too_many_calls', 'message' => 'Zu viele Aufrufe in kurzer Zeit. Warte eine Minute, bevor du weitermachst.'];
+
+            return ['content' => [['type' => 'text', 'text' => json_encode($message, JSON_UNESCAPED_UNICODE)]], 'isError' => true];
+        }
         $tool = $this->tools[$name];
         $start = microtime(true);
         $result = [];

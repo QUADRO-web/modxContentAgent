@@ -18,7 +18,7 @@ class EditBlocks extends Tool
 
     public function description(): string
     {
-        return 'Fügt ContentBlocks-Blöcke ein, ändert, verschiebt oder entfernt sie. Alles andere auf der Seite bleibt unverändert. Alle Operationen eines Aufrufs beziehen sich auf die Referenzen aus dem letzten get_resource und werden zusammen gespeichert oder gar nicht.';
+        return 'Fügt ContentBlocks-Blöcke ein, ändert, verschiebt oder entfernt sie. Alles andere auf der Seite bleibt unverändert. Alle Operationen eines Aufrufs beziehen sich auf die Referenzen aus dem letzten Lesen oder Speichern und werden zusammen gespeichert oder gar nicht. Das Ergebnis enthält unter refs die neuen Referenzen. Soll ein Block in ein Layout, das es noch nicht gibt: in einem Aufruf das neue Layout mit dem Block einfügen und den alten Block entfernen.';
     }
 
     public function readOnly(): bool

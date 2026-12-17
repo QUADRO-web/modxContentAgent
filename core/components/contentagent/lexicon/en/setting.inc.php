@@ -1,6 +1,6 @@
 <?php
 $_lang['area_contentagent_1_access'] = '1 · Access';
-$_lang['area_contentagent_2_upload'] = '2 · Image upload';
+$_lang['area_contentagent_2_upload'] = '2 · Images';
 $_lang['setting_contentagent.base_url'] = 'Website address';
 $_lang['setting_contentagent.base_url_desc'] = 'Only needed if site_url is not the public address, e.g. https://www.example.com. Empty = site_url.';
 $_lang['setting_contentagent.redirect_hosts'] = 'Allowed applications';
@@ -15,3 +15,9 @@ $_lang['setting_contentagent.upload_max_side'] = 'Longest side in pixels';
 $_lang['setting_contentagent.upload_max_side_desc'] = 'Images with a longer side are rejected.';
 $_lang['setting_contentagent.upload_minutes'] = 'Validity in minutes';
 $_lang['setting_contentagent.upload_minutes_desc'] = 'How long an upload link can be opened.';
+$_lang['setting_contentagent.calls_per_minute'] = 'Calls per minute';
+$_lang['setting_contentagent.calls_per_minute_desc'] = 'The number of calls a user can make through their AI agents in one minute. Protects against endless loops. 0 = unlimited.';
+$_lang['setting_contentagent.log_days'] = 'Keep log (days)';
+$_lang['setting_contentagent.log_days_desc'] = 'ContentAgent deletes older entries by itself. 0 = never.';
+$_lang['setting_contentagent.optimize_crops'] = 'Optimize crops';
+$_lang['setting_contentagent.optimize_crops_desc'] = 'Reduces the file size of crops with ImageOptim. Only works if the extra ImageOptimOnUpload is installed, enabled and configured. Each crop counts as one image there.';

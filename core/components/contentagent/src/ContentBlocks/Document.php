@@ -60,6 +60,35 @@ class Document
         return array_map(fn (Node $n) => $this->describeLayout($n), $this->root->items);
     }
 
+    /** Kurze Gliederung mit den aktuellen Referenzen. @return string[] z. B. "0.main.1 Text: Willkommen bei …" */
+    public function outline(): array
+    {
+        $lines = [];
+        $walk = function (array $layouts) use (&$walk, &$lines): void {
+            foreach ($layouts as $layout) {
+                $lines[] = $layout['ref'] . ' ' . $layout['name'];
+                foreach ((array) $layout['columns'] as $fields) {
+                    foreach ($fields as $field) {
+                        $value = $field['value'];
+                        if (is_array($value) && isset($value['layouts'])) {
+                            $lines[] = $field['ref'] . ' ' . $field['name'];
+                            $walk($value['layouts']);
+                            continue;
+                        }
+                        $texts = [];
+                        $data = FieldValue::toArrays($value);
+                        is_array($data) ? array_walk_recursive($data, static function ($v, $k) use (&$texts) { $k === 'ref' || $texts[] = (string) $v; }) : $texts[] = (string) $data;
+                        $text = trim((string) preg_replace('/\s+/u', ' ', strip_tags(implode(' ', $texts))));
+                        $lines[] = $field['ref'] . ' ' . $field['name'] . ($text !== '' ? ': ' . mb_strimwidth($text, 0, 60, '…') : '');
+                    }
+                }
+            }
+        };
+        $walk($this->describe());
+
+        return $lines;
+    }
+
     /** Ersetzt alle Blöcke, für neue Ressourcen. */
     public function build(array $layouts): void
     {
@@ -400,7 +429,7 @@ class Document
     {
         $layoutId = (int) ($layout?->data->layout ?? 0);
         if (!$this->catalog->fieldAllowed($field, $layoutId, $this->resource)) {
-            throw AgentException::invalid('Das Feld „' . $field['name'] . '“ (' . $field['id'] . ') ist in diesem Layout nicht erlaubt.');
+            throw AgentException::invalid('Das Feld „' . $field['name'] . '“ (' . $field['id'] . ') ist in diesem Layout nicht erlaubt.', ['allowed_layouts' => $this->catalog->layoutsFor($field, $this->resource)]);
         }
     }
 

@@ -6,10 +6,12 @@ use ContentAgent\ContentBlocks\Catalog;
 use ContentAgent\ContentBlocks\Crops;
 use ContentAgent\ContentBlocks\FieldValue;
 use ContentAgent\Media\Library;
+use ContentAgent\Media\Optimizer;
 use ContentAgent\Media\Uploads;
 use ContentAgent\Model\LogEntry;
 use ContentAgent\Resource\Resources;
 use ContentAgent\Security\Html;
+use ContentAgent\Support\Cleanup;
 use ContentAgent\Support\Json;
 use MODX\Revolution\modResource;
 use MODX\Revolution\modX;
@@ -19,7 +21,7 @@ use MODX\Revolution\modX;
  */
 class Service
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '1.0.0';
 
     private ?\ContentBlocks $cb = null;
     private bool $cbLoaded = false;
@@ -60,9 +62,14 @@ class Service
         return $this->parts['library'] ??= new Library($this->modx, $this->contentBlocks());
     }
 
+    public function optimizer(): Optimizer
+    {
+        return $this->parts['optimizer'] ??= new Optimizer($this->modx);
+    }
+
     public function values(): FieldValue
     {
-        return $this->parts['values'] ??= new FieldValue($this->catalog(), $this->html(), $this->library(), new Crops($this->modx, $this->contentBlocks(), $this->library()));
+        return $this->parts['values'] ??= new FieldValue($this->catalog(), $this->html(), $this->library(), new Crops($this->modx, $this->contentBlocks(), $this->library(), $this->optimizer()));
     }
 
     public function uploads(): Uploads
@@ -92,6 +99,18 @@ class Service
         if (!$entry->save()) {
             $this->modx->log(modX::LOG_LEVEL_ERROR, '[ContentAgent] Protokolleintrag für ' . $action . ' konnte nicht gespeichert werden.');
         }
+        Cleanup::daily($this->modx);
+    }
+
+    /** Hat der aktuelle Benutzer in der letzten Minute zu viele Aufrufe gestellt? Schützt vor Endlosschleifen eines Agenten. */
+    public function limitReached(): bool
+    {
+        $limit = (int) $this->modx->getOption('contentagent.calls_per_minute', null, 120);
+
+        return $limit > 0 && $this->modx->getCount(LogEntry::class, [
+            'user_id' => (int) $this->modx->user->get('id'),
+            'createdon:>' => date('Y-m-d H:i:s', time() - 60),
+        ]) >= $limit;
     }
 
     /** Hinweise aus der letzten Änderung. @return string[] */

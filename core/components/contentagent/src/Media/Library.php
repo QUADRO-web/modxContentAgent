@@ -68,6 +68,15 @@ class Library
         return new Image($sourceId, $path, $this->cleanUrl($source->getObjectUrl($path)), $size[0], $size[1], strlen($content), $extension);
     }
 
+    /** Pfad auf dem Server, null bei einer Media Source außerhalb, z. B. S3. */
+    public function localPath(string $url, int $sourceId): ?string
+    {
+        $source = $this->source($sourceId);
+        $file = $source->getBasePath() . $this->pathFromUrl($url, $source);
+
+        return is_file($file) ? $file : null;
+    }
+
     /** Kleine JPEG-Vorschau, damit der Agent das Bild ansehen kann. null, wenn das nicht geht. */
     public function preview(Image $image, int $size = 512): ?string
     {
@@ -123,7 +132,7 @@ class Library
                 continue;
             }
             $path = ltrim($base . $name, '/');
-            $files[] = ['name' => $name, 'url' => $this->cleanUrl($source->getObjectUrl($path)), 'width' => (int) ($file['image_width'] ?? 0), 'height' => (int) ($file['image_height'] ?? 0), 'size' => (int) ($file['size'] ?? 0)];
+            $files[$path] = ['name' => $name, 'url' => $this->cleanUrl($source->getObjectUrl($path)), 'size' => (int) ($file['size'] ?? 0)];
         }
         $folders = [];
         foreach ((array) $source->getContainerList($base) as $item) {
@@ -133,7 +142,15 @@ class Library
         }
         $source->errors = [];
 
-        return ['source' => (int) $source->get('id'), 'folder' => $folder, 'folders' => $folders, 'total' => count($files), 'images' => array_slice($files, $offset, $limit)];
+        // MODX nennt hier die Maße seiner Vorschau, deshalb aus der Datei lesen
+        $images = [];
+        foreach (array_slice($files, $offset, $limit, true) as $path => $file) {
+            $local = $source->getBasePath() . $path;
+            $size = is_file($local) ? @getimagesize($local) : false;
+            $images[] = $file + ($size ? ['width' => $size[0], 'height' => $size[1]] : []);
+        }
+
+        return ['source' => (int) $source->get('id'), 'folder' => $folder, 'folders' => $folders, 'total' => count($files), 'images' => $images];
     }
 
     /** PHP-Angabe wie „32M“ in Byte, 0 und -1 heißen unbegrenzt */

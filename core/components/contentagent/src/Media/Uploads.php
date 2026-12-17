@@ -71,7 +71,7 @@ class Uploads
             'link' => Urls::assets($this->modx) . 'upload.php#' . $secret,
             'valid_minutes' => $minutes,
         ] + $this->limits($upload) + [
-            'next' => 'Zeig dem Redakteur den Link vollständig und klickbar. Ruf get_upload_result auf, sobald er fertig ist.',
+            'next' => 'Zeig dem Redakteur den Link vollständig und klickbar und sag ihm, dass er ' . $minutes . ' Minuten gilt. Ist er abgelaufen, fordere einen neuen an. Ruf get_upload_result auf, sobald er fertig ist.',
             'changes' => ['Upload-Link angelegt' . ($field ? ' für „' . $field['name'] . '“' : '')],
         ];
     }

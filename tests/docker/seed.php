@@ -29,7 +29,7 @@ $put(M\modNamespace::class, ['name' => 'contentagent'], ['path' => '{core_path}c
 // Tabellen und Rechte wie bei der Installation des Pakets; Redakteure bekommen Zugriff, „autor“ nicht
 $config = json_decode(file_get_contents(dirname(__DIR__, 2) . '/_build/config.json'), true);
 foreach ($config['package']['systemSettings'] as $item) {
-    $put(M\modSystemSetting::class, ['key' => 'contentagent.' . $item['key']], ['value' => $item['value'], 'namespace' => 'contentagent', 'area' => $item['area'], 'xtype' => 'textfield']);
+    $put(M\modSystemSetting::class, ['key' => 'contentagent.' . $item['key']], ['value' => $item['value'], 'namespace' => 'contentagent', 'area' => $item['area'], 'xtype' => $item['xtype'] ?? 'textfield']);
 }
 foreach ($config['package']['menus'] as $item) {
     $put(M\modMenu::class, ['text' => $item['text']], $item + ['namespace' => 'contentagent']);
@@ -62,6 +62,18 @@ $field(908, 'list', 'Liste', ['layouts' => '900', 'template' => '<li>[[+value]][
 $field(909, 'table', 'Tabelle', ['layouts' => '900', 'template' => '<td>[[+cell]]</td>', 'properties' => '{"row_template":"<tr>[[+row]]</tr>","wrapper_template":"<table>[[+body]]</table>"}']);
 $field(910, 'code', 'Code', ['layouts' => '900']);
 $field(911, 'redactor', 'Text', ['layouts' => '900']);
+$field(912, 'gallery', 'Galerie', ['layouts' => '900', 'template' => '<figure><img src="[[+url]]" alt="[[+title]]"><a href="[[+link]]">[[+description]]</a></figure>', 'properties' => $image('', ['wrapper_template' => '<div class="galerie">[[+images]]</div>'])]);
+$field(913, 'quote', 'Zitat', ['layouts' => '900', 'template' => '<blockquote>[[+value]]<cite>[[+cite]]</cite></blockquote>']);
+$field(914, 'video', 'Video', ['layouts' => '900', 'template' => '<iframe src="https://www.youtube-nocookie.com/embed/[[+value]]"></iframe>']);
+$field(915, 'checkbox', 'Haken', ['layouts' => '900', 'template' => '[haken:[[+value]]:[[+checked]]]']);
+$field(916, 'multi_select', 'Mehrfachauswahl', ['layouts' => '900', 'template' => '<i>[[+value]]</i>', 'properties' => '{"wrapper_template":"<b>[[+values]]</b>","options":"a==Erstens\\nb==Zweitens\\nc==Drittens"}']);
+$field(917, 'heading', 'Überschrift', ['layouts' => '900', 'template' => '<[[+level]]>[[+value]]</[[+level]]>', 'properties' => '{"default_level":"h2"}']);
+$field(918, 'hr', 'Linie', ['layouts' => '900', 'template' => '<hr class="linie">']);
+$field(919, 'ordered_list', 'Nummeriert', ['layouts' => '900', 'template' => '<li>[[+value]][[+items]]</li>', 'properties' => '{"wrapper_template":"<ol>[[+items]]</ol>"}']);
+$field(920, 'file', 'Dateien', ['layouts' => '900', 'template' => '<a href="[[+url]]">[[+title]]</a>', 'properties' => '{"wrapper_template":"[[+files]]"}']);
+$field(921, 'color_picker', 'Farbe', ['layouts' => '900', 'template' => '<s style="color:[[+value]]"></s>']);
+$chunk = $put(M\modChunk::class, ['name' => 'testHinweis'], ['snippet' => '<aside>[[+titel]]</aside>', 'properties' => ['titel' => ['name' => 'titel', 'desc' => '', 'type' => 'textfield', 'options' => '', 'value' => 'Vorgabe', 'lexicon' => '', 'area' => '']]]);
+$field(922, 'chunk', 'Hinweis', ['layouts' => '900', 'template' => '', 'properties' => json_encode(['chunk' => $chunk->get('id')])]);
 $modx->getCacheManager()->delete('', ['cache_key' => 'contentblocks']);
 
 // gesperrter Kontext und geschützte Seite: nur für Administratoren

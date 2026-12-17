@@ -105,6 +105,14 @@ class Catalog
             && $this->cb->isAvailable($field['availability'], $resource);
     }
 
+    /** Layouts dieser Ressource, in denen ein Feld stehen darf. @return array<int, array{layout: int, name: string}> */
+    public function layoutsFor(array $field, modResource $resource): array
+    {
+        $ids = array_filter($this->allowedLayouts($resource), fn (int $id) => isset($this->layouts[$id]) && $this->fieldAllowed($field, $id, $resource));
+
+        return array_values(array_map(fn (int $id) => ['layout' => $id, 'name' => $this->layouts[$id]['name']], $ids));
+    }
+
     /** Beschreibung für den Agenten. */
     public function describe(modResource $resource): array
     {
@@ -253,7 +261,7 @@ class Catalog
             'repeater' => 'Objekt {"rows": [{Schlüssel: Wert}]}',
             'layout' => 'Objekt {"layouts": [Layout]}',
             'image' => 'Objekt {"url", "focus": {"x": 0-1, "y": 0-1}}',
-            'image_with_title' => 'Objekt {"url", "title", "focus": {"x": 0-1, "y": 0-1}}',
+            'image_with_title' => 'Objekt {"url", "title" (Alt-Text), "focus": {"x": 0-1, "y": 0-1}}',
             'gallery' => 'Objekt {"images": [{"url", "title", "description", "link"}]}',
             'file' => 'Objekt {"files": [{"url", "title"}]}',
             'link' => 'Text: Ressourcen-ID, URL, E-Mail oder Anker',
@@ -265,7 +273,8 @@ class Catalog
             'multi_select' => 'Liste von Werten',
             'chunk' => 'Objekt mit den Eigenschaften des Chunks',
             'hr' => 'kein Wert nötig',
-            'textarea', 'textfield', 'dropdown', 'video', 'color_picker' => 'Text',
+            'video' => 'Text: Adresse oder ID eines YouTube-Videos',
+            'textarea', 'textfield', 'dropdown', 'color_picker' => 'Text',
             'snippet', 'code', 'chunk_selector' => 'nur lesbar',
             default => 'HTML',
         };

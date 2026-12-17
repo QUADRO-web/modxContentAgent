@@ -45,7 +45,7 @@ $builder->registerNamespace($namespace, false, true, '{core_path}components/' . 
 /* Systemeinstellungen: eigene Werte bleiben bei einem Update erhalten */
 foreach ($config['package']['systemSettings'] as $item) {
     $setting = $modx->newObject(modSystemSetting::class);
-    $setting->fromArray(['key' => $namespace . '.' . $item['key'], 'value' => $item['value'], 'xtype' => 'textfield', 'namespace' => $namespace, 'area' => $item['area']], '', true, true);
+    $setting->fromArray(['key' => $namespace . '.' . $item['key'], 'value' => $item['value'], 'xtype' => $item['xtype'] ?? 'textfield', 'namespace' => $namespace, 'area' => $item['area']], '', true, true);
     $builder->putVehicle($builder->createVehicle($setting, [
         xPDOTransport::UNIQUE_KEY => 'key',
         xPDOTransport::PRESERVE_KEYS => true,
