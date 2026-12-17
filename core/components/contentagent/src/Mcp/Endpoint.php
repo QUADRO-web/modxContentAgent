@@ -2,6 +2,7 @@
 
 namespace ContentAgent\Mcp;
 
+use ContentAgent\Http\Reply;
 use ContentAgent\Security\AgentModX;
 use ContentAgent\Security\Tokens;
 use ContentAgent\Service;
@@ -49,9 +50,9 @@ class Endpoint
         if (strlen($raw) > self::MAX_BODY) {
             return Reply::error(413, -32600, 'Request too large');
         }
-        $service = new Service($this->modx);
+        $service = new Service($this->modx, (int) $token->get('id'));
 
-        return (new Server($service, new Toolbox($service, (int) $token->get('id'))))->handle($raw, $headers);
+        return (new Server($service, new Toolbox($service)))->handle($raw, $headers);
     }
 
     /** Programme senden keinen Origin. Browser nur von der Website selbst oder einer freigegebenen Adresse. */
@@ -65,20 +66,5 @@ class Endpoint
         $extra = array_map('trim', explode(',', (string) $this->modx->getOption('contentagent.allowed_origins', null, '')));
 
         return in_array($origin, array_filter([$own, ...self::ORIGINS, ...$extra]), true);
-    }
-
-    /** Header der laufenden Anfrage, Namen in Kleinbuchstaben. @return array<string, string> */
-    public static function requestHeaders(array $server): array
-    {
-        $headers = ['content-type' => (string) ($server['CONTENT_TYPE'] ?? '')];
-        foreach ($server as $key => $value) {
-            if (str_starts_with($key, 'HTTP_') && is_string($value)) {
-                $headers[strtolower(strtr(substr($key, 5), '_', '-'))] = trim($value);
-            }
-        }
-        // je nach Server kommt der Header nur über eine Umleitung an
-        $headers['authorization'] = trim((string) (($headers['authorization'] ?? '') ?: ($server['REDIRECT_HTTP_AUTHORIZATION'] ?? '')));
-
-        return $headers;
     }
 }

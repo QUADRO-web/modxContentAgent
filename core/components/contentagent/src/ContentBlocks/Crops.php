@@ -4,6 +4,7 @@ namespace ContentAgent\ContentBlocks;
 
 use ContentAgent\AgentException;
 use ContentAgent\Media\Image;
+use ContentAgent\Media\Library;
 use MODX\Revolution\modX;
 
 /**
@@ -14,7 +15,7 @@ class Crops
 {
     public const INPUTS = ['image', 'image_with_title', 'gallery'];
 
-    public function __construct(private modX $modx, private \ContentBlocks $cb)
+    public function __construct(private modX $modx, private \ContentBlocks $cb, private Library $library)
     {
     }
 
@@ -95,6 +96,23 @@ class Crops
         ];
     }
 
+    /** Wie groß ein Bild mindestens sein muss, damit kein Zuschnitt unscharf wird. @return array{0: int, 1: int}|null */
+    public static function minimumSize(array $field): ?array
+    {
+        $size = [0, 0];
+        foreach (self::definitions($field) as $definition) {
+            $width = $definition['width'] ?? 0;
+            $height = $definition['height'] ?? 0;
+            if ($aspect = $definition['aspect'] ?? 0) {
+                $width = $width ?: $height * $aspect;
+                $height = $height ?: $width / $aspect;
+            }
+            $size = [max($size[0], (int) round($width)), max($size[1], (int) round($height))];
+        }
+
+        return array_filter($size) ? $size : null;
+    }
+
     /**
      * Erzeugt alle Zuschnitte für ein Bild in diesem Feld.
      *
@@ -111,6 +129,7 @@ class Crops
                     basename($image->path), $key, $rect['width'], $rect['height'], $rect['targetWidth'], $rect['targetHeight']
                 );
             }
+            $this->library->reserveMemory($image->width, $image->height);
             $response = $this->modx->runProcessor('content/image/crop', [
                 'file' => $image->url,
                 'field' => $field['id'],

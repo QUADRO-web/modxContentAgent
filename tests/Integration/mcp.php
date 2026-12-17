@@ -98,7 +98,7 @@ test('MCP: ältere Fassung mit initialize', function () {
     same('a', $r['body']['id']);
     same(202, http(['jsonrpc' => '2.0', 'method' => 'notifications/initialized'], $auth)['status']);
     $auth['MCP-Protocol-Version'] = '2025-11-25';
-    same(11, count(http(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $auth)['body']['result']['tools']));
+    same(13, count(http(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $auth)['body']['result']['tools']));
     same(-32601, http(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'resources/list'], $auth)['body']['error']['code']);
     $batch = [['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], ['jsonrpc' => '2.0', 'method' => 'notifications/x'], ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'ping']];
     same(400, http($batch, $auth)['status']);
@@ -122,11 +122,11 @@ test('MCP: Fassung 2026-07-28', function () {
 });
 test('MCP: Werkzeuge sind gültig beschrieben, keines löscht', function () {
     $tools = ask(token('redakteur'), 'tools/list')['body']['result']['tools'];
-    same(11, count($tools));
+    same(13, count($tools));
     foreach ($tools as $tool) {
         ok(preg_match('/^[a-z_]{1,64}$/', $tool['name']) && $tool['description'] && $tool['inputSchema']['type'] === 'object', $tool['name']);
         ok(!preg_match('/delete|remove/', $tool['name']), 'löscht: ' . $tool['name']);
-        same(!in_array($tool['name'], ['create_resource', 'update_resource', 'edit_blocks', 'set_published'], true), $tool['annotations']['readOnlyHint'], $tool['name']);
+        same(!in_array($tool['name'], ['create_resource', 'update_resource', 'edit_blocks', 'set_published', 'request_image_upload'], true), $tool['annotations']['readOnlyHint'], $tool['name']);
     }
 });
 test('MCP: kompletter Ablauf als Redakteur', function () {

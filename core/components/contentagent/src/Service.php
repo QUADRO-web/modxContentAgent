@@ -6,6 +6,8 @@ use ContentAgent\ContentBlocks\Catalog;
 use ContentAgent\ContentBlocks\Crops;
 use ContentAgent\ContentBlocks\FieldValue;
 use ContentAgent\Media\Library;
+use ContentAgent\Media\Uploads;
+use ContentAgent\Model\LogEntry;
 use ContentAgent\Resource\Resources;
 use ContentAgent\Security\Html;
 use ContentAgent\Support\Json;
@@ -23,7 +25,7 @@ class Service
     private bool $cbLoaded = false;
     private array $parts = [];
 
-    public function __construct(public readonly modX $modx)
+    public function __construct(public readonly modX $modx, public readonly int $tokenId = 0)
     {
         $modx->getService('lexicon', \MODX\Revolution\modLexicon::class);
         $modx->getService('error', \MODX\Revolution\Error\modError::class);
@@ -60,12 +62,36 @@ class Service
 
     public function values(): FieldValue
     {
-        return $this->parts['values'] ??= new FieldValue($this->catalog(), $this->html(), $this->library(), new Crops($this->modx, $this->contentBlocks()));
+        return $this->parts['values'] ??= new FieldValue($this->catalog(), $this->html(), $this->library(), new Crops($this->modx, $this->contentBlocks(), $this->library()));
+    }
+
+    public function uploads(): Uploads
+    {
+        return $this->parts['uploads'] ??= new Uploads($this, $this->modx);
     }
 
     public function resources(): Resources
     {
         return $this->parts['resources'] ??= new Resources($this, $this->modx);
+    }
+
+    /** Eintrag im Protokoll, im Namen des aktuellen Benutzers. */
+    public function log(string $action, int $resourceId, string $status, string $summary, float $seconds = 0): void
+    {
+        $entry = $this->modx->newObject(LogEntry::class);
+        $entry->fromArray([
+            'createdon' => time(),
+            'user_id' => (int) $this->modx->user->get('id'),
+            'token_id' => $this->tokenId,
+            'tool' => $action,
+            'resource_id' => max(0, $resourceId),
+            'status' => $status,
+            'summary' => mb_substr($summary, 0, 5000),
+            'duration' => (int) round($seconds * 1000),
+        ]);
+        if (!$entry->save()) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, '[ContentAgent] Protokolleintrag für ' . $action . ' konnte nicht gespeichert werden.');
+        }
     }
 
     /** Hinweise aus der letzten Änderung. @return string[] */

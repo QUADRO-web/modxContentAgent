@@ -1,6 +1,6 @@
 # ContentAgent – Architekturplan
 
-Stand: 17.12.2026 · Schritt 3 von 6 fertig
+Stand: 17.12.2026 · Schritt 4 von 6 fertig
 
 ContentAgent ist ein MODX-3-Extra mit eingebautem MCP-Server. Redakteure verbinden Claude oder einen anderen MCP-fähigen Agenten mit ihrer Website und bearbeiten dort Ressourcen, ContentBlocks-Inhalte und Bilder mit ihren eigenen MODX-Rechten.
 
@@ -94,14 +94,22 @@ Besonderheiten aus dem Code:
 1. `request_image_upload` erzeugt einen Einmal-Link, auf Wunsch für ein bestimmtes Bildfeld. Media Source, Ordner und Dateitypen kommen dann aus diesem Feld.
 2. Der Redakteur öffnet den Link und lädt die Bilder per Drag and Drop hoch.
 3. Jede Datei geht einzeln durch den ContentBlocks-Upload. Das ist nötig, weil ImageOptimOnUpload je Aufruf nur die erste Datei verarbeitet.
-4. `get_upload_result` liefert Pfade, Maße und eine kleine Vorschau. Damit kann ein Agent mit Bildverständnis Alt-Text und Fokuspunkt vorschlagen.
+4. `get_upload_result` liefert Pfade, Maße und eine kleine Vorschau. Damit kann ein Agent mit Bildverständnis Alt-Text und Fokuspunkt vorschlagen. `list_media` liefert Vorschauen auf Wunsch auch für vorhandene Bilder.
+
+Der Link ist so abgesichert:
+
+- Das Token (256 Bit) steht in der Adresse nach dem `#`. Es erreicht damit weder Server-Logs noch andere Websites, und Link-Vorschauen in Chats verbrauchen den Link nicht.
+- Mit der ersten Datei wird der Link an diesen Browser gebunden (Cookie, in der Datenbank nur der Hash). Alle anderen Browser werden abgewiesen. Die 10 Minuten beginnen dann noch einmal, damit ein begonnener Upload zu Ende gehen kann.
+- Mit „Fertig“ ist der Link verbraucht.
+- Benutzer, Ordner und Grenzen stehen in der Datenbank, nie in der Anfrage. Rechte werden bei jeder Datei neu geprüft.
+- Der Dateityp wird am Inhalt erkannt, die Endung danach gesetzt.
 
 | Grenze | Standard |
 |---|---|
 | Dateigröße | 10 MB |
 | Dateien je Vorgang | 10 |
-| Maximale Breite | 5000 px |
-| Gültigkeit des Links | 10 Minuten |
+| Längste Seite | 5000 px, größere Bilder werden verkleinert (WebP wird abgelehnt) |
+| Gültigkeit des Links | 10 Minuten, ab der ersten Datei noch einmal 10 |
 | Dateitypen | JPG, PNG, GIF, WebP, soweit das Feld sie erlaubt; kein SVG |
 
 Alle Werte sind Systemeinstellungen. Es gilt immer die strengste Grenze aus ContentAgent, MODX, PHP und ContentBlocks.
@@ -116,7 +124,7 @@ Das Plugin greift, aber nur teilweise:
 | Zuschnitte | nein | Sie entstehen über `createObject`, das kein Upload-Event auslöst. |
 | WebP | nein | Fehlt in `imageoptimonupload.filetypes`. |
 
-Im Kickstart steht `imageoptimonupload.options` auf `3000`. Originale werden dort also auf 3000 px begrenzt, auch wenn ContentAgent 5000 px zulässt. Für die vorhandenen Zuschnitte (höchstens 2500 px) reicht das.
+ContentBlocks verkleinert beim Hochladen selbst auf `contentblocks.image.max_upload_width` und `_height`. Im Kickstart sind das 4096 px, dort gilt also dieser Wert. Im Kickstart steht außerdem `imageoptimonupload.options` auf `3000`. Mit aktivem Plugin werden Originale dort auf 3000 px begrenzt. Für die vorhandenen Zuschnitte (höchstens 2500 px) reicht das.
 
 Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schritt 6 misst deshalb zuerst echte Dateigrößen. Danach fällt die Wahl, voraussichtlich ImageOptimOnUpload um die Zuschnitte zu erweitern.
 
@@ -160,7 +168,7 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 | `contentagent_clients` | registrierte Anwendungen, erlaubte Rücksprungadressen |
 | `contentagent_codes` | kurzlebige Anmeldecodes mit PKCE-Prüfwert |
 | `contentagent_tokens` | Token-Hashes, Benutzer, Ablauf, letzte Nutzung, Widerruf |
-| `contentagent_uploads` | Upload-Vorgänge, Ziel, Status, Ergebnis |
+| `contentagent_uploads` | Upload-Links als Hash, Benutzer, Ziel, Ablauf, Ergebnis |
 | `contentagent_log` | Benutzer, Zeit, Werkzeug, Ressource, Kurzfassung der Änderung |
 
 ## 9. Risiken
@@ -172,15 +180,15 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 | **OAuth-Discovery.** Die `.htaccess` des Kickstarts reicht `/.well-known/` nicht an MODX weiter. | Discovery-Adresse unter `assets/components/contentagent/` mit eigener `.htaccess`. Nginx braucht eine Serverregel. Die Verbindungsprüfung zeigt, was fehlt. |
 | **Erreichbarkeit.** Claude verbindet sich aus der Cloud, per HTTPS auf Port 443. | Lokal mit Claude Code und MCP Inspector testen, mit claude.ai auf einem öffentlichen Dev-Host. Ein Passwortschutz per Basic Auth braucht eine Ausnahme für die Endpunkte. |
 | **Ausgaben anderer Plugins.** ImageOptimOnUpload gibt bei API-Fehlern Text aus und würde die JSON-Antwort zerstören. | Ausgaben abfangen und ins MODX-Log schreiben. |
-| **Speicherbedarf** bei Bildern mit 5000 px. | Vor der Verarbeitung prüfen und verständlich ablehnen. |
+| **Speicherbedarf** bei Bildern mit 5000 px. | Gelöst: Gemessen sind bis zu 16 Byte je Pixel. ContentAgent hebt das Speicherlimit für diesen Aufruf bei Bedarf auf höchstens 1 GB an, sonst wird das Bild verständlich abgelehnt. |
 
 ## 10. Schritte
 
 1. **Plan** (dieses Dokument)
 2. **Extra und Lesen** (fertig): Docker-Testumgebung, Grundgerüst, Rechte-Test, lesende Funktionen, Anlegen und Bearbeiten mit ContentBlocks, Zuschnitte für vorhandene Bilder
 3. **MCP-Server** (fertig): alle Werkzeuge außer Upload, mit Test-Token, Prüfung im MCP Inspector
-4. **Bild-Upload**
+4. **Bild-Upload** (fertig)
 5. **OAuth und Manager-Seite**
-6. **Härtung** (HTTPS-Pflicht, Limits, Aufbewahrung des Protokolls), **Bildoptimierung, Anleitungen**, Transport-Paket 1.0.0
+6. **Härtung** (HTTPS-Pflicht, Limits, Aufbewahrung von Protokoll und Upload-Links), **Bildoptimierung, Anleitungen**, Transport-Paket 1.0.0
 
 Pflichttests: fremder Kontext und fremde Ressourcengruppe, gesperrte Ressource, veraltete `revision`, unveränderte Nachbarblöcke, verschiedene Zuschnitte je Feld, Repeater und verschachtelte Layouts, abgelaufener und wiederverwendeter Upload-Link, falscher Dateityp, zu große Datei.

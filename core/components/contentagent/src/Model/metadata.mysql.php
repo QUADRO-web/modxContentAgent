@@ -9,6 +9,7 @@ $xpdo_meta_map = array (
         array (
             0 => 'ContentAgent\\Model\\Token',
             1 => 'ContentAgent\\Model\\LogEntry',
+            2 => 'ContentAgent\\Model\\Upload',
         ),
     ),
 );

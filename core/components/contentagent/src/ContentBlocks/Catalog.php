@@ -174,6 +174,9 @@ class Catalog
         if ($crops = Crops::definitions($field)) {
             $info['crops'] = $crops;
         }
+        if ($field['key'] !== '' && in_array($field['input'], Crops::INPUTS, true)) {
+            $info['upload_field'] = $field['id'];
+        }
         if ($missing = $this->undefinedCrops($field)) {
             $info['warning'] = 'Das Template nutzt Zuschnitte, die das Feld nicht definiert: ' . implode(', ', $missing)
                 . '. Das Bild wird dort leer ausgegeben, bis ein Admin das Feld korrigiert.';

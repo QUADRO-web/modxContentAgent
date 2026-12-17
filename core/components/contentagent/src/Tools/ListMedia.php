@@ -26,11 +26,20 @@ class ListMedia extends Tool
             'source' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Media Source, ohne Angabe die Standardquelle der Website'],
             'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200, 'description' => 'Standard 50'],
             'offset' => ['type' => 'integer', 'minimum' => 0],
+            'previews' => ['type' => 'boolean', 'description' => 'true: höchstens 10 Bilder, dafür mit Vorschau zum Ansehen'],
         ];
     }
 
     public function run(array $input): array
     {
-        return $this->service->library()->images($input['folder'] ?? '', $input['source'] ?? null, $input['limit'] ?? 50, $input['offset'] ?? 0);
+        $previews = $input['previews'] ?? false;
+        $limit = min($input['limit'] ?? 50, $previews ? 10 : 200);
+        $result = $this->service->library()->images($input['folder'] ?? '', $input['source'] ?? null, $limit, $input['offset'] ?? 0);
+        if ($previews) {
+            $files = array_map(static fn (array $image) => $image + ['source' => $result['source']], $result['images']);
+            $result['_images'] = $this->service->uploads()->previews($files, $result['images']);
+        }
+
+        return $result;
     }
 }

@@ -28,7 +28,7 @@ $put(M\modNamespace::class, ['name' => 'contentagent'], ['path' => '{core_path}c
 
 // Tabellen und Recht von ContentAgent; „autor“ bekommt es nicht
 $modx->addPackage('ContentAgent\\Model', MODX_CORE_PATH . 'components/contentagent/src/', null, 'ContentAgent\\');
-foreach ([ContentAgent\Model\Token::class, ContentAgent\Model\LogEntry::class] as $class) {
+foreach ([ContentAgent\Model\Token::class, ContentAgent\Model\LogEntry::class, ContentAgent\Model\Upload::class] as $class) {
     $modx->getManager()->createObjectContainer($class);
 }
 $template = $put(M\modAccessPolicyTemplate::class, ['name' => 'ContentAgentTemplate'], ['template_group' => 1, 'lexicon' => 'permissions']);

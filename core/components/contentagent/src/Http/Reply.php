@@ -1,8 +1,8 @@
 <?php
 
-namespace ContentAgent\Mcp;
+namespace ContentAgent\Http;
 
-/** HTTP-Antwort des MCP-Endpunkts. */
+/** HTTP-Antwort der Endpunkte, mit JSON als Inhalt. */
 final class Reply
 {
     /** @param array|null $body null: Antwort ohne Inhalt */
@@ -10,6 +10,7 @@ final class Reply
     {
     }
 
+    /** Fehler im Format von JSON-RPC, für den MCP-Endpunkt */
     public static function error(int $status, int $code, string $message, string|int|null $id = null, ?array $data = null, array $headers = []): self
     {
         $error = ['code' => $code, 'message' => $message];

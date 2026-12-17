@@ -11,6 +11,7 @@ use MODX\Revolution\Sources\modMediaSource;
  */
 class Library
 {
+    private const MAX_MEMORY = 1024 * 1024 * 1024;
     public const IMAGE_TYPES = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
     /** @var array<int, modMediaSource> */
@@ -67,6 +68,45 @@ class Library
         return new Image($sourceId, $path, $this->cleanUrl($source->getObjectUrl($path)), $size[0], $size[1], strlen($content), $extension);
     }
 
+    /** Kleine JPEG-Vorschau, damit der Agent das Bild ansehen kann. null, wenn das nicht geht. */
+    public function preview(Image $image, int $size = 512): ?string
+    {
+        try {
+            $this->reserveMemory($image->width, $image->height);
+            $file = $this->source($image->sourceId)->getObjectContents($image->path);
+            $imagine = $this->cb?->getImagine();
+            if (!$imagine || empty($file['content'])) {
+                return null;
+            }
+            $thumb = $imagine->load($file['content'])->thumbnail(new \Imagine\Image\Box($size, $size));
+            // JPEG kennt keine Transparenz
+            $canvas = $imagine->create($thumb->getSize(), (new \Imagine\Image\Palette\RGB())->color('fff'));
+
+            return $canvas->paste($thumb, new \Imagine\Image\Point(0, 0))->get('jpeg', ['jpeg_quality' => 75]);
+        } catch (\Throwable $e) {
+            $this->modx->log(modX::LOG_LEVEL_WARN, '[ContentAgent] Vorschau für ' . $image->path . ': ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * Große Bilder brauchen viel Arbeitsspeicher, gemessen mit ContentBlocks 1.15 und GD: bis 16 Byte je Pixel.
+     * Reicht er nicht, gibt es eine verständliche Meldung statt eines Abbruchs.
+     */
+    public function reserveMemory(int $width, int $height): void
+    {
+        gc_collect_cycles(); // Imagine gibt Bilder erst hier frei, sonst addieren sich mehrere Zuschnitte
+        $limit = self::bytes((string) ini_get('memory_limit'));
+        $needed = memory_get_usage() + $width * $height * 16 + 64 * 1024 * 1024;
+        if ($limit <= 0 || $needed <= $limit) {
+            return;
+        }
+        if ($needed > self::MAX_MEMORY || @ini_set('memory_limit', (string) $needed) === false) {
+            throw AgentException::invalid(sprintf('Das Bild ist mit %d × %d px zu groß für den Arbeitsspeicher des Servers. Bitte vorher verkleinern.', $width, $height));
+        }
+    }
+
     /** Bilder in einem Ordner, ohne Unterordner. */
     public function images(string $folder, ?int $sourceId, int $limit, int $offset): array
     {
@@ -94,6 +134,14 @@ class Library
         $source->errors = [];
 
         return ['source' => (int) $source->get('id'), 'folder' => $folder, 'folders' => $folders, 'total' => count($files), 'images' => array_slice($files, $offset, $limit)];
+    }
+
+    /** PHP-Angabe wie „32M“ in Byte, 0 und -1 heißen unbegrenzt */
+    public static function bytes(string $value): int
+    {
+        $factor = ['k' => 1024, 'm' => 1024 ** 2, 'g' => 1024 ** 3][strtolower(substr(trim($value), -1))] ?? 1;
+
+        return (int) $value * $factor;
     }
 
     public static function cleanPath(string $path): string

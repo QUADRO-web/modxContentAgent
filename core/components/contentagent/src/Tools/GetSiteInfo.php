@@ -41,6 +41,7 @@ class GetSiteInfo extends Tool
                 'publish' => $may('publish_document'),
                 'unpublish' => $may('unpublish_document'),
                 'list_media' => $may('file_list'),
+                'upload' => $may('file_upload'),
             ],
             'contentblocks' => $this->service->contentBlocks() !== null,
             'version' => Service::VERSION,

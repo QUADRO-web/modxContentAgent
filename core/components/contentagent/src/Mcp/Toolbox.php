@@ -3,7 +3,6 @@
 namespace ContentAgent\Mcp;
 
 use ContentAgent\AgentException;
-use ContentAgent\Model\LogEntry;
 use ContentAgent\Service;
 use ContentAgent\Tools;
 use ContentAgent\Tools\Tool;
@@ -22,6 +21,8 @@ class Toolbox
         Tools\ListTemplates::class,
         Tools\ListBlocks::class,
         Tools\ListMedia::class,
+        Tools\RequestImageUpload::class,
+        Tools\GetUploadResult::class,
         Tools\CreateResource::class,
         Tools\UpdateResource::class,
         Tools\EditBlocks::class,
@@ -31,7 +32,7 @@ class Toolbox
     /** @var array<string, Tool> */
     private array $tools = [];
 
-    public function __construct(private Service $service, private int $tokenId = 0)
+    public function __construct(private Service $service)
     {
         foreach (self::TOOLS as $class) {
             $tool = new $class($service);
@@ -78,32 +79,20 @@ class Toolbox
             $this->service->modx->log(modX::LOG_LEVEL_ERROR, '[ContentAgent] ' . $name . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             $result = ['error' => 'internal_error', 'message' => 'Im ContentAgent ist ein Fehler aufgetreten. Einzelheiten stehen im MODX-Fehlerprotokoll.'];
         }
-        $this->log($name, $arguments, $result, $status, $start);
+        $images = $result['_images'] ?? [];
+        unset($result['_images']);
+        $id = $result['id'] ?? $arguments['id'] ?? 0;
+        $this->service->log(
+            $name,
+            is_numeric($id) ? (int) $id : 0,
+            $status,
+            $status === 'ok' ? implode("\n", (array) ($result['changes'] ?? [])) : (string) ($result['message'] ?? ''),
+            microtime(true) - $start
+        );
 
         return [
-            'content' => [['type' => 'text', 'text' => json_encode($result, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)]],
+            'content' => [['type' => 'text', 'text' => json_encode($result, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)], ...array_map(static fn (string $jpeg) => ['type' => 'image', 'data' => base64_encode($jpeg), 'mimeType' => 'image/jpeg'], $images)],
             'isError' => $status !== 'ok',
         ];
-    }
-
-    private function log(string $name, array $arguments, array $result, string $status, float $start): void
-    {
-        $modx = $this->service->modx;
-        $id = $result['id'] ?? $arguments['id'] ?? 0;
-        $summary = $status === 'ok' ? implode("\n", (array) ($result['changes'] ?? [])) : (string) ($result['message'] ?? '');
-        $entry = $modx->newObject(LogEntry::class);
-        $entry->fromArray([
-            'createdon' => time(),
-            'user_id' => (int) $modx->user->get('id'),
-            'token_id' => $this->tokenId,
-            'tool' => $name,
-            'resource_id' => is_numeric($id) ? max(0, (int) $id) : 0,
-            'status' => $status,
-            'summary' => mb_substr($summary, 0, 5000),
-            'duration' => (int) round((microtime(true) - $start) * 1000),
-        ]);
-        if (!$entry->save()) {
-            $modx->log(modX::LOG_LEVEL_ERROR, '[ContentAgent] Protokolleintrag für ' . $name . ' konnte nicht gespeichert werden.');
-        }
     }
 }
