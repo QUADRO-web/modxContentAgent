@@ -6,6 +6,7 @@ use ContentAgent\AgentException;
 use ContentAgent\ContentBlocks\Crops;
 use ContentAgent\Model\Upload;
 use ContentAgent\Service;
+use ContentAgent\Support\Urls;
 use MODX\Revolution\modX;
 use MODX\Revolution\Sources\modFileMediaSource;
 
@@ -52,7 +53,7 @@ class Uploads
         $upload->fromArray([
             'hash' => hash('sha256', $secret),
             'user_id' => (int) $this->modx->user->get('id'),
-            'token_id' => $this->service->tokenId,
+            'connection_id' => $this->service->connectionId,
             'field_id' => $fieldId,
             'resource_id' => $input['resource'] ?? 0,
             'folder' => $folder,
@@ -64,12 +65,10 @@ class Uploads
         if (!$upload->save()) {
             throw new AgentException(AgentException::FAILED, 'Der Upload-Link konnte nicht angelegt werden.');
         }
-        $site = parse_url((string) $this->modx->getOption('site_url'));
-
         return [
             'upload_id' => (int) $upload->get('id'),
             // nach dem #: so steht das Token weder in Server-Logs noch im Referer
-            'link' => $site['scheme'] . '://' . $site['host'] . (isset($site['port']) ? ':' . $site['port'] : '') . MODX_ASSETS_URL . 'components/contentagent/upload.php#' . $secret,
+            'link' => Urls::assets($this->modx) . 'upload.php#' . $secret,
             'valid_minutes' => $minutes,
         ] + $this->limits($upload) + [
             'next' => 'Zeig dem Redakteur den Link vollständig und klickbar. Ruf get_upload_result auf, sobald er fertig ist.',

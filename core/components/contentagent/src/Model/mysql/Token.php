@@ -18,12 +18,11 @@ class Token extends \ContentAgent\Model\Token
         'fields' => 
         array (
             'hash' => '',
-            'user_id' => 0,
-            'name' => '',
+            'connection_id' => 0,
+            'kind' => 'access',
             'createdon' => NULL,
             'expireson' => NULL,
-            'usedon' => NULL,
-            'revokedon' => NULL,
+            'rotatedon' => NULL,
         ),
         'fieldMeta' => 
         array (
@@ -36,7 +35,7 @@ class Token extends \ContentAgent\Model\Token
                 'default' => '',
                 'index' => 'unique',
             ),
-            'user_id' => 
+            'connection_id' => 
             array (
                 'dbtype' => 'int',
                 'precision' => '10',
@@ -46,13 +45,13 @@ class Token extends \ContentAgent\Model\Token
                 'default' => 0,
                 'index' => 'index',
             ),
-            'name' => 
+            'kind' => 
             array (
                 'dbtype' => 'varchar',
-                'precision' => '191',
+                'precision' => '10',
                 'phptype' => 'string',
                 'null' => false,
-                'default' => '',
+                'default' => 'access',
             ),
             'createdon' => 
             array (
@@ -66,13 +65,7 @@ class Token extends \ContentAgent\Model\Token
                 'phptype' => 'datetime',
                 'null' => true,
             ),
-            'usedon' => 
-            array (
-                'dbtype' => 'datetime',
-                'phptype' => 'datetime',
-                'null' => true,
-            ),
-            'revokedon' => 
+            'rotatedon' => 
             array (
                 'dbtype' => 'datetime',
                 'phptype' => 'datetime',
@@ -97,15 +90,15 @@ class Token extends \ContentAgent\Model\Token
                     ),
                 ),
             ),
-            'user_id' => 
+            'connection_id' => 
             array (
-                'alias' => 'user_id',
+                'alias' => 'connection_id',
                 'primary' => false,
                 'unique' => false,
                 'type' => 'BTREE',
                 'columns' => 
                 array (
-                    'user_id' => 
+                    'connection_id' => 
                     array (
                         'length' => '',
                         'collation' => 'A',

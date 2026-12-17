@@ -17,7 +17,14 @@ docker compose -f tests/docker/compose.yml down    # beenden, die Testdatenbank 
 
 ## MCP-Server ausprobieren
 
-Die Anmeldung per OAuth folgt in Schritt 5. Bis dahin stellt `tests/token.php` ein Token aus, das einen Tag gilt. Benutzer: `quadro` (Admin) und `redakteur`; `autor` hat absichtlich keinen Zugriff.
+Mit Anmeldung, wie später auf einer echten Website (Benutzer `redakteur`, Passwort `test-redakteur-1`):
+
+```sh
+claude mcp add --transport http contentagent-test http://localhost:8099/assets/components/contentagent/mcp.php
+claude mcp login contentagent-test
+```
+
+Ohne Anmeldung: `tests/token.php` stellt ein Token aus, das einen Tag gilt. `autor` hat absichtlich keinen Zugriff. `tests/upload-link.php` erzeugt einen Link zur Upload-Seite.
 
 ```sh
 TOKEN=$(docker compose -f tests/docker/compose.yml exec -T -u www-data web php /var/www/extra/tests/token.php redakteur)
@@ -32,3 +39,4 @@ claude mcp add --transport http contentagent-test $URL --header "Authorization: 
 
 - Der Webserver übernimmt geänderte PHP-Dateien erst nach etwa zwei Sekunden (OPcache). Wer direkt nach einer Änderung testet, testet noch den alten Stand.
 - Nach Änderungen am Datenbankschema: `docker compose -f tests/docker/compose.yml exec web php /var/www/extra/_build/build.model.php /var/www/site/public`
+- Transportpaket bauen: `docker compose -f tests/docker/compose.yml exec web php /var/www/extra/_build/build.transport.php /var/www/site/public`

@@ -36,6 +36,7 @@ $version = static fn (string $file) => $file . '?v=' . filemtime(__DIR__ . '/' .
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bilder hochladen</title>
+    <link rel="stylesheet" href="<?= $version('page.css') ?>">
     <link rel="stylesheet" href="<?= $version('upload/upload.css') ?>">
     <script src="<?= $version('upload/upload.js') ?>" defer></script>
 </head>

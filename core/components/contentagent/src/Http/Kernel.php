@@ -3,6 +3,7 @@
 namespace ContentAgent\Http;
 
 use ContentAgent\Security\AgentModX;
+use ContentAgent\Support\Urls;
 use MODX\Revolution\modX;
 
 /**
@@ -30,7 +31,9 @@ final class Kernel
         $modx->initialize('mgr');
         $modx->setLogTarget('FILE');
         try {
-            $reply = $handler($modx, self::headers($_SERVER));
+            $reply = Urls::isSecure($modx)
+                ? $handler($modx, self::headers($_SERVER))
+                : Reply::error(403, -32600, 'HTTPS required');
         } catch (\Throwable $e) {
             $modx->log(modX::LOG_LEVEL_ERROR, '[ContentAgent] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
         }

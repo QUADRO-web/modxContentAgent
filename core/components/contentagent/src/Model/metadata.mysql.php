@@ -7,9 +7,12 @@ $xpdo_meta_map = array (
     array (
         'xPDO\\Om\\xPDOSimpleObject' => 
         array (
-            0 => 'ContentAgent\\Model\\Token',
-            1 => 'ContentAgent\\Model\\LogEntry',
-            2 => 'ContentAgent\\Model\\Upload',
+            0 => 'ContentAgent\\Model\\Client',
+            1 => 'ContentAgent\\Model\\Code',
+            2 => 'ContentAgent\\Model\\Connection',
+            3 => 'ContentAgent\\Model\\Token',
+            4 => 'ContentAgent\\Model\\LogEntry',
+            5 => 'ContentAgent\\Model\\Upload',
         ),
     ),
 );

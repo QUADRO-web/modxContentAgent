@@ -25,7 +25,7 @@ class Service
     private bool $cbLoaded = false;
     private array $parts = [];
 
-    public function __construct(public readonly modX $modx, public readonly int $tokenId = 0)
+    public function __construct(public readonly modX $modx, public readonly int $connectionId = 0)
     {
         $modx->getService('lexicon', \MODX\Revolution\modLexicon::class);
         $modx->getService('error', \MODX\Revolution\Error\modError::class);
@@ -82,7 +82,7 @@ class Service
         $entry->fromArray([
             'createdon' => time(),
             'user_id' => (int) $this->modx->user->get('id'),
-            'token_id' => $this->tokenId,
+            'connection_id' => $this->connectionId,
             'tool' => $action,
             'resource_id' => max(0, $resourceId),
             'status' => $status,

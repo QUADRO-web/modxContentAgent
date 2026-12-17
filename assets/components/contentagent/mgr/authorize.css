@@ -1,0 +1,23 @@
+dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .5rem 1.25rem;
+    margin: 0 0 1.25rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: .5rem;
+    background: var(--card);
+}
+dt { color: var(--muted); }
+dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+p { margin: 0 0 .75rem; }
+.warn { color: var(--warn); }
+.notice { margin-bottom: 1.25rem; }
+.notice small { color: var(--muted); }
+form { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.plain { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+@media (max-width: 26rem) {
+    dl { grid-template-columns: 1fr; gap: 0; }
+    dd + dt { margin-top: .625rem; }
+    button { flex: 1 1 100%; }
+}

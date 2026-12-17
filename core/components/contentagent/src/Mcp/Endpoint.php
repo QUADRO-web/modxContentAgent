@@ -6,6 +6,7 @@ use ContentAgent\Http\Reply;
 use ContentAgent\Security\AgentModX;
 use ContentAgent\Security\Tokens;
 use ContentAgent\Service;
+use ContentAgent\Support\Urls;
 
 /**
  * HTTP-Seite des MCP-Servers: Methode, Origin, Token und Rechte, danach übernimmt Server.
@@ -29,16 +30,15 @@ class Endpoint
         if (!$this->originAllowed($headers['origin'] ?? null)) {
             return Reply::error(403, -32600, 'Origin not allowed');
         }
-        $token = preg_match('/^Bearer\s+(\S+)$/i', $headers['authorization'] ?? '', $match) ? (new Tokens($this->modx))->find($match[1]) : null;
+        $tokens = new Tokens($this->modx);
+        $token = preg_match('/^Bearer\s+(\S+)$/i', $headers['authorization'] ?? '', $match) ? $tokens->find($match[1]) : null;
         if (!$token) {
-            $challenge = isset($match[1]) ? 'Bearer error="invalid_token"' : 'Bearer';
-
-            return Reply::error(401, -32600, 'Unauthorized', headers: ['WWW-Authenticate' => $challenge]);
+            return $this->unauthorized(isset($match[1]));
         }
         try {
-            $this->modx->actAs((int) $token->get('user_id'));
+            $this->modx->actAs($tokens->userId($token));
         } catch (\RuntimeException) {
-            return Reply::error(401, -32600, 'Unauthorized', headers: ['WWW-Authenticate' => 'Bearer error="invalid_token"']);
+            return $this->unauthorized(true);
         }
         if (!$this->modx->hasPermission('frames') || !$this->modx->hasPermission(self::PERMISSION)) {
             return Reply::error(403, -32600, 'Dieser Benutzer darf ContentAgent nicht verwenden (Recht ' . self::PERMISSION . ').');
@@ -50,9 +50,17 @@ class Endpoint
         if (strlen($raw) > self::MAX_BODY) {
             return Reply::error(413, -32600, 'Request too large');
         }
-        $service = new Service($this->modx, (int) $token->get('id'));
+        $service = new Service($this->modx, (int) $token->get('connection_id'));
 
         return (new Server($service, new Toolbox($service)))->handle($raw, $headers);
+    }
+
+    private function unauthorized(bool $invalid): Reply
+    {
+        $challenge = 'Bearer ' . ($invalid ? 'error="invalid_token", ' : '')
+            . 'resource_metadata="' . Urls::assets($this->modx) . 'oauth.php/resource", scope="' . Urls::SCOPE . '"';
+
+        return Reply::error(401, -32600, 'Unauthorized', headers: ['WWW-Authenticate' => $challenge]);
     }
 
     /** Programme senden keinen Origin. Browser nur von der Website selbst oder einer freigegebenen Adresse. */
@@ -61,10 +69,8 @@ class Endpoint
         if ($origin === null) {
             return true;
         }
-        $site = parse_url((string) $this->modx->getOption('site_url'));
-        $own = ($site['scheme'] ?? '') . '://' . ($site['host'] ?? '') . (isset($site['port']) ? ':' . $site['port'] : '');
         $extra = array_map('trim', explode(',', (string) $this->modx->getOption('contentagent.allowed_origins', null, '')));
 
-        return in_array($origin, array_filter([$own, ...self::ORIGINS, ...$extra]), true);
+        return in_array($origin, array_filter([Urls::origin($this->modx), ...self::ORIGINS, ...$extra]), true);
     }
 }

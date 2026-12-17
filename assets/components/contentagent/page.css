@@ -1,0 +1,59 @@
+/* Grundlage der eigenständigen Seiten: Upload und Zustimmung */
+:root {
+    color-scheme: light dark;
+    --bg: #f5f5f3;
+    --card: #fff;
+    --text: #1c1d1f;
+    --muted: #62656b;
+    --line: #d9dadd;
+    --accent: #234368;
+    --on-accent: #fff;
+    --ok: #1d7a46;
+    --bad: #b3261e;
+    --warn: #8a5a00;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #17181a;
+        --card: #212326;
+        --text: #ececee;
+        --muted: #a2a5ab;
+        --line: #3b3e43;
+        --accent: #9dc0e8;
+        --on-accent: #14212f;
+        --ok: #6fcf97;
+        --bad: #ff9a91;
+        --warn: #e8b75a;
+    }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+    margin: 0;
+    padding: clamp(1rem, 6vh, 4rem) 1rem;
+    background: var(--bg);
+    color: var(--text);
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+main { max-width: 38rem; margin: 0 auto; }
+header { margin-bottom: 1.5rem; }
+h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+header p { margin: .375rem 0 0; color: var(--muted); }
+header .site { margin: 0 0 .25rem; min-height: 1.5em; font-weight: 600; color: var(--accent); }
+
+.notice { margin: 0; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); }
+.notice.bad { border-color: var(--bad); }
+.notice.ok { border-color: var(--ok); }
+
+button {
+    padding: .625rem 1.75rem;
+    border: 0;
+    border-radius: .5rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; }

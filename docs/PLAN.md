@@ -1,6 +1,6 @@
 # ContentAgent – Architekturplan
 
-Stand: 17.12.2026 · Schritt 4 von 6 fertig
+Stand: 17.12.2026 · Schritt 5 von 6 fertig
 
 ContentAgent ist ein MODX-3-Extra mit eingebautem MCP-Server. Redakteure verbinden Claude oder einen anderen MCP-fähigen Agenten mit ihrer Website und bearbeiten dort Ressourcen, ContentBlocks-Inhalte und Bilder mit ihren eigenen MODX-Rechten.
 
@@ -26,12 +26,12 @@ assets/components/contentagent/
   mcp.php                        MCP-Endpunkt
   oauth.php                      Anmeldung, Token, Registrierung, Widerruf
   upload.php                     Upload-Seite (Einmal-Link)
-  connector.php                  Manager-Seite
+  mgr.php                        Daten der Übersicht im Manager
   .htaccess                      Authorization-Header, Discovery-Adresse
-  mgr/, upload/                  JS und CSS
+  page.css, mgr/, upload/        JS und CSS
 core/components/contentagent/
   bootstrap.php
-  controllers/default/home.class.php
+  controllers/default/           Übersicht (home), Zustimmung (authorize)
   docs/, lexicon/de/, lexicon/en/
   schema/contentagent.mysql.schema.xml
   src/
@@ -39,8 +39,9 @@ core/components/contentagent/
     Tools/                       eine Klasse je Werkzeug
     ContentBlocks/               Katalog, Prüfung, Änderungen, Zuschnitte
     Media/                       Upload, Dateiprüfung
-    OAuth/                       Clients, Codes, Tokens
-    Security/                    Benutzerkontext, HTML-Bereinigung, Limits
+    OAuth/                       Anwendungen, Codes
+    Manager/                     Zustimmung, Übersicht
+    Security/                    Benutzerkontext, HTML-Bereinigung, Verbindungen und Tokens
     Model/                       xPDO-Klassen
 tests/
   docker/, Integration/, Unit/
@@ -150,11 +151,12 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 
 ## 7. Anmeldung und Sicherheit
 
-- **OAuth 2.1 mit PKCE.** Der Redakteur meldet sich mit seinem MODX-Konto an und sieht, welche Anwendung Zugriff bekommt.
-- **Registrierung von Agenten:** Client ID Metadata Documents und dynamische Registrierung. Claude unterstützt beides.
-- **Tokens:** Zugriff 1 Stunde, Erneuerung 30 Tage mit Wechsel bei jeder Nutzung. In der Datenbank liegen nur Hashes.
+- **OAuth 2.1 mit PKCE.** Die Zustimmung ist eine Seite im MODX-Manager. Davor steht der normale MODX-Login samt seiner Sperren, ContentAgent sieht nie ein Passwort.
+- **Registrierung von Agenten:** Client ID Metadata Documents (so meldet sich Claude Code) und dynamische Registrierung. Die Angaben einer Anwendung sind unbestätigt. Deshalb dürfen sich nur Hosts aus `contentagent.redirect_hosts` verbinden, Vorgabe `claude.ai` und `claude.com`, dazu Programme auf dem eigenen Rechner.
+- **Tokens:** Zugriff 1 Stunde, Erneuerung 30 Tage mit Wechsel bei jeder Nutzung. In der Datenbank liegen nur Hashes. Wird ein Code oder ein altes Erneuerungs-Token ein zweites Mal verwendet, trennt ContentAgent die Verbindung.
+- **HTTPS** ist Pflicht, ausgenommen `localhost`.
 - **Rechte:** Jeder Aufruf läuft als angemeldeter Benutzer. Zusätzlich braucht er das neue Recht `contentagent_use`.
-- **Manager-Seite:** Verbindungen ansehen und trennen, Protokoll, Verbindungsprüfung.
+- **Manager-Seite:** Verbindungen ansehen und trennen, Protokoll. Jeder sieht die eigenen Einträge (Benutzermenü → KI-Agenten), mit `contentagent_manage` alle samt Verbindungsprüfung (Extras → ContentAgent). Beim Trennen verfallen auch offene Upload-Links.
 - **Inhalte:** HTML Purifier entfernt Skripte und Event-Handler. Neue MODX-Tags werden abgelehnt, ausgenommen Links wie `[[~12]]`. Vorhandene Tags in unveränderten Blöcken bleiben erhalten.
 - **Uploads:** Echter Dateityp wird geprüft, Token mit 256 Bit, nur der Hash gespeichert, gebunden an Benutzer und Ziel.
 - **Gleichzeitige Aufrufe:** Änderungen an derselben Seite laufen nacheinander (Datenbank-Sperre je Seite). Sonst könnten zwei Aufrufe mit derselben `revision` einander überschreiben.
@@ -167,7 +169,8 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 |---|---|
 | `contentagent_clients` | registrierte Anwendungen, erlaubte Rücksprungadressen |
 | `contentagent_codes` | kurzlebige Anmeldecodes mit PKCE-Prüfwert |
-| `contentagent_tokens` | Token-Hashes, Benutzer, Ablauf, letzte Nutzung, Widerruf |
+| `contentagent_connections` | Benutzer, Anwendung, letzte Nutzung, Ablauf, Widerruf |
+| `contentagent_tokens` | Token-Hashes einer Verbindung, Art, Ablauf |
 | `contentagent_uploads` | Upload-Links als Hash, Benutzer, Ziel, Ablauf, Ergebnis |
 | `contentagent_log` | Benutzer, Zeit, Werkzeug, Ressource, Kurzfassung der Änderung |
 
@@ -177,7 +180,7 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 |---|---|
 | **Benutzerrechte ohne Manager-Sitzung.** Bestätigt: Ohne laufende Sitzung gibt MODX alle Rechte frei, auch anonym. | Gelöst: `Security/AgentModX` führt die Sitzung nur im Speicher, Rechte werden immer geprüft. Alle Endpunkte müssen diese Klasse statt `modX` verwenden. |
 | **Andere Extras beim Speichern.** SEO Suite setzt ohne Formulardaten die Angaben zu Sitemap und Canonical zurück, der MODX-Prozessor alle nicht übergebenen TVs. | Gelöst und getestet. Weitere Extras, die beim Speichern `$_POST` lesen, vor dem Einsatz prüfen. |
-| **OAuth-Discovery.** Die `.htaccess` des Kickstarts reicht `/.well-known/` nicht an MODX weiter. | Discovery-Adresse unter `assets/components/contentagent/` mit eigener `.htaccess`. Nginx braucht eine Serverregel. Die Verbindungsprüfung zeigt, was fehlt. |
+| **OAuth-Discovery.** Die `.htaccess` des Kickstarts reicht `/.well-known/` nicht an MODX weiter. | Gelöst für Apache: Discovery-Adresse unter `assets/components/contentagent/oauth.php/` mit eigener `.htaccess`. Nginx braucht eine Serverregel. Die Verbindungsprüfung zeigt, was fehlt. |
 | **Erreichbarkeit.** Claude verbindet sich aus der Cloud, per HTTPS auf Port 443. | Lokal mit Claude Code und MCP Inspector testen, mit claude.ai auf einem öffentlichen Dev-Host. Ein Passwortschutz per Basic Auth braucht eine Ausnahme für die Endpunkte. |
 | **Ausgaben anderer Plugins.** ImageOptimOnUpload gibt bei API-Fehlern Text aus und würde die JSON-Antwort zerstören. | Ausgaben abfangen und ins MODX-Log schreiben. |
 | **Speicherbedarf** bei Bildern mit 5000 px. | Gelöst: Gemessen sind bis zu 16 Byte je Pixel. ContentAgent hebt das Speicherlimit für diesen Aufruf bei Bedarf auf höchstens 1 GB an, sonst wird das Bild verständlich abgelehnt. |
@@ -188,7 +191,7 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 2. **Extra und Lesen** (fertig): Docker-Testumgebung, Grundgerüst, Rechte-Test, lesende Funktionen, Anlegen und Bearbeiten mit ContentBlocks, Zuschnitte für vorhandene Bilder
 3. **MCP-Server** (fertig): alle Werkzeuge außer Upload, mit Test-Token, Prüfung im MCP Inspector
 4. **Bild-Upload** (fertig)
-5. **OAuth und Manager-Seite**
-6. **Härtung** (HTTPS-Pflicht, Limits, Aufbewahrung von Protokoll und Upload-Links), **Bildoptimierung, Anleitungen**, Transport-Paket 1.0.0
+5. **OAuth und Manager-Seite** (fertig), dazu ein installierbares Testpaket `0.1.0-beta1`
+6. **Härtung** (Limits, Aufbewahrung von Protokoll und Upload-Links), **Bildoptimierung, Anleitungen**, Transport-Paket 1.0.0
 
 Pflichttests: fremder Kontext und fremde Ressourcengruppe, gesperrte Ressource, veraltete `revision`, unveränderte Nachbarblöcke, verschiedene Zuschnitte je Feld, Repeater und verschachtelte Layouts, abgelaufener und wiederverwendeter Upload-Link, falscher Dateityp, zu große Datei.

@@ -20,11 +20,11 @@ class Upload extends \ContentAgent\Model\Upload
             'hash' => '',
             'browser' => '',
             'user_id' => 0,
-            'token_id' => 0,
+            'connection_id' => 0,
             'field_id' => 0,
             'resource_id' => 0,
             'folder' => '',
-            'max_files' => 1,
+            'max_files' => 0,
             'files' => NULL,
             'createdon' => NULL,
             'expireson' => NULL,
@@ -59,7 +59,7 @@ class Upload extends \ContentAgent\Model\Upload
                 'default' => 0,
                 'index' => 'index',
             ),
-            'token_id' => 
+            'connection_id' => 
             array (
                 'dbtype' => 'int',
                 'precision' => '10',
@@ -97,11 +97,11 @@ class Upload extends \ContentAgent\Model\Upload
             'max_files' => 
             array (
                 'dbtype' => 'int',
-                'precision' => '3',
+                'precision' => '10',
                 'attributes' => 'unsigned',
                 'phptype' => 'integer',
                 'null' => false,
-                'default' => 1,
+                'default' => 0,
             ),
             'files' => 
             array (

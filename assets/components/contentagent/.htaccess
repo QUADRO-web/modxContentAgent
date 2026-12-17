@@ -2,3 +2,10 @@
 <IfModule mod_setenvif.c>
     SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
 </IfModule>
+
+# Eigene Regeln statt der aus dem Hauptverzeichnis: Die sperrt Pfade mit „/.“ und damit
+# oauth.php/.well-known/openid-configuration
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^oauth\.php/.+$ oauth.php [QSA,L]
+</IfModule>

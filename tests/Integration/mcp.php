@@ -10,11 +10,13 @@ function token(string $username): string
     $s = as_user('quadro');
     $id = (int) $s->modx->query('SELECT id FROM modx_users WHERE username = ' . $s->modx->quote($username))->fetchColumn();
 
-    return (new Tokens($s->modx))->issue($id, 'Test', 600);
+    $tokens = new Tokens($s->modx);
+
+    return $tokens->issue($tokens->connect($id, 'test', 'Test', 'localhost'), 'access', 600);
 }
 function curl(string|array|null $body, array $headers = [], string $method = 'POST'): CurlHandle
 {
-    $headers += ['Content-Type' => 'application/json', 'Accept' => 'application/json, text/event-stream'];
+    $headers += ['Content-Type' => 'application/json', 'Accept' => 'application/json, text/event-stream', 'Host' => 'localhost:8099'];
     $c = curl_init('http://localhost/assets/components/contentagent/mcp.php');
     curl_setopt_array($c, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 60,
         CURLOPT_POSTFIELDS => is_array($body) ? json_encode($body) : $body, CURLOPT_HTTPHEADER => array_map(fn ($k, $v) => "$k: $v", array_keys($headers), $headers)]);
@@ -62,7 +64,8 @@ test('MCP: ohne gültiges Token kein Zugriff', function () {
     ok(!str_contains(json_encode($row->toArray()), $t), 'Token nicht im Klartext gespeichert');
     $row->set('expireson', time() - 1); $row->save();
     same(401, http($list, ['Authorization' => 'Bearer ' . $t])['status'], 'abgelaufen');
-    $row->set('expireson', time() + 600); $row->set('revokedon', time()); $row->save();
+    $row->set('expireson', time() + 600); $row->save();
+    $connection = $modx->getObject(ContentAgent\Model\Connection::class, $row->get('connection_id')); $connection->set('revokedon', time()); $connection->save();
     same(401, http($list, ['Authorization' => 'Bearer ' . $t])['status'], 'widerrufen');
 });
 test('MCP: ohne das Recht contentagent_use und für inaktive Benutzer gesperrt', function () {

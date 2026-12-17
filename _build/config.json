@@ -1,0 +1,38 @@
+{
+	"name": "ContentAgent",
+	"lowCaseName": "contentagent",
+	"author": "QUADRO",
+	"version": "0.1.0-beta1",
+	"package": {
+		"systemSettings": [
+			{ "key": "base_url", "area": "contentagent_1_access", "value": "" },
+			{ "key": "redirect_hosts", "area": "contentagent_1_access", "value": "claude.ai,claude.com" },
+			{ "key": "allowed_origins", "area": "contentagent_1_access", "value": "" },
+			{ "key": "upload_max_files", "area": "contentagent_2_upload", "value": "10" },
+			{ "key": "upload_max_mb", "area": "contentagent_2_upload", "value": "10" },
+			{ "key": "upload_max_side", "area": "contentagent_2_upload", "value": "5000" },
+			{ "key": "upload_minutes", "area": "contentagent_2_upload", "value": "10" }
+		],
+		"menus": [
+			{
+				"text": "contentagent",
+				"description": "contentagent.menu_desc",
+				"action": "home",
+				"parent": "components",
+				"permissions": "contentagent_use"
+			},
+			{
+				"text": "contentagent.menu_user",
+				"description": "contentagent.menu_user_desc",
+				"action": "home",
+				"parent": "user",
+				"menuindex": 1,
+				"permissions": "contentagent_use"
+			}
+		]
+	},
+	"dependencies": [
+		{ "name": "php", "version": ">=8.1" },
+		{ "name": "modx", "version": ">=3.0" }
+	]
+}

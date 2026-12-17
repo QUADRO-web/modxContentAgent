@@ -6,7 +6,10 @@ use ContentAgent\AgentException;
 use ContentAgent\Mcp\Endpoint;
 use ContentAgent\Media\Uploads;
 use ContentAgent\Security\AgentModX;
+use ContentAgent\Security\Tokens;
 use ContentAgent\Service;
+use ContentAgent\Support\Lock;
+use ContentAgent\Support\Urls;
 
 /**
  * Anfragen der Upload-Seite: status, file und done. Das Token kommt im Header X-Upload-Token,
@@ -30,11 +33,13 @@ class UploadEndpoint
         $browser = is_string($cookies[$cookie] ?? null) ? $cookies[$cookie] : '';
         try {
             // nacheinander, sonst könnten gleichzeitige Anfragen die Grenzen oder die Bindung umgehen
-            $lock = $this->modx->query('SELECT GET_LOCK(' . $this->modx->quote('contentagent_up_' . substr(hash('sha256', $secret), 0, 40)) . ', 60)');
-            if (!$lock || (int) $lock->fetchColumn() !== 1) {
+            if (!Lock::acquire($this->modx, 'upload_' . $secret, 60)) {
                 throw new AgentException(AgentException::FAILED, 'Der Server ist beschäftigt. Bitte noch einmal versuchen.');
             }
             $upload = Uploads::find($this->modx, $secret, $browser);
+            if ((new Tokens($this->modx))->isRevoked((int) $upload->get('connection_id'))) {
+                throw new AgentException(AgentException::DENIED, 'Dieser Link ist nicht mehr gültig.');
+            }
             try {
                 $this->modx->actAs((int) $upload->get('user_id'));
             } catch (\RuntimeException) {
@@ -43,7 +48,7 @@ class UploadEndpoint
             if (!$this->modx->hasPermission('frames') || !$this->modx->hasPermission(Endpoint::PERMISSION)) {
                 throw new AgentException(AgentException::DENIED, 'Dieser Link ist nicht mehr gültig.');
             }
-            $service = new Service($this->modx, (int) $upload->get('token_id'));
+            $service = new Service($this->modx, (int) $upload->get('connection_id'));
             $uploads = $service->uploads();
             if ($action === 'status') {
                 return new Reply(200, $uploads->describe($upload));
@@ -51,7 +56,7 @@ class UploadEndpoint
             $set = [];
             if ($new = $uploads->claim($upload)) {
                 $set['Set-Cookie'] = $cookie . '=' . $new . '; Path=' . MODX_ASSETS_URL . 'components/contentagent/; Max-Age=3600; HttpOnly; SameSite=Strict'
-                    . (str_starts_with((string) $this->modx->getOption('site_url'), 'https://') ? '; Secure' : '');
+                    . (Urls::isHttps($this->modx) ? '; Secure' : '');
             }
             if ($action === 'done') {
                 $uploads->finish($upload);

@@ -7,6 +7,7 @@ use ContentAgent\ContentBlocks\Document;
 use ContentAgent\ContentBlocks\FieldValue;
 use ContentAgent\Service;
 use ContentAgent\Support\Json;
+use ContentAgent\Support\Lock;
 use ContentAgent\Support\SeoSuite;
 use MODX\Revolution\modContext;
 use MODX\Revolution\modDocument;
@@ -355,9 +356,7 @@ class Resources
      */
     private function serialize(int $id): void
     {
-        $name = $this->modx->quote(substr('contentagent_' . md5((string) $this->modx->getOption('dbname')), 0, 45) . '_' . $id);
-        $statement = $this->modx->query('SELECT GET_LOCK(' . $name . ', 15)');
-        if (!$statement || (int) $statement->fetchColumn() !== 1) {
+        if (!Lock::acquire($this->modx, 'resource_' . $id, 15)) {
             throw new AgentException(AgentException::LOCKED, 'Die Seite wird gerade von einem anderen Aufruf geändert. Bitte gleich noch einmal versuchen.');
         }
     }

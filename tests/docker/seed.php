@@ -26,17 +26,22 @@ if ($plugin = $modx->getObject(M\modPlugin::class, ['name' => 'imageOptimOnUploa
 }
 $put(M\modNamespace::class, ['name' => 'contentagent'], ['path' => '{core_path}components/contentagent/', 'assets_path' => '{assets_path}components/contentagent/']);
 
-// Tabellen und Recht von ContentAgent; „autor“ bekommt es nicht
-$modx->addPackage('ContentAgent\\Model', MODX_CORE_PATH . 'components/contentagent/src/', null, 'ContentAgent\\');
-foreach ([ContentAgent\Model\Token::class, ContentAgent\Model\LogEntry::class, ContentAgent\Model\Upload::class] as $class) {
-    $modx->getManager()->createObjectContainer($class);
+// Tabellen und Rechte wie bei der Installation des Pakets; Redakteure bekommen Zugriff, „autor“ nicht
+$config = json_decode(file_get_contents(dirname(__DIR__, 2) . '/_build/config.json'), true);
+foreach ($config['package']['systemSettings'] as $item) {
+    $put(M\modSystemSetting::class, ['key' => 'contentagent.' . $item['key']], ['value' => $item['value'], 'namespace' => 'contentagent', 'area' => $item['area'], 'xtype' => 'textfield']);
 }
-$template = $put(M\modAccessPolicyTemplate::class, ['name' => 'ContentAgentTemplate'], ['template_group' => 1, 'lexicon' => 'permissions']);
-$put(M\modAccessPermission::class, ['template' => $template->get('id'), 'name' => 'contentagent_use'], ['description' => 'contentagent_use', 'value' => true]);
-$policy = $put(M\modAccessPolicy::class, ['name' => 'ContentAgent'], ['template' => $template->get('id'), 'parent' => 0, 'class' => '', 'data' => ['contentagent_use' => true]]);
-foreach ([1, 2] as $userGroup) {
-    $put(M\modAccessContext::class, ['target' => 'mgr', 'principal_class' => M\modUserGroup::class, 'principal' => $userGroup, 'policy' => $policy->get('id')], ['authority' => 9999]);
+foreach ($config['package']['menus'] as $item) {
+    $put(M\modMenu::class, ['text' => $item['text']], $item + ['namespace' => 'contentagent']);
 }
+$object = (object) ['xpdo' => $modx];
+$options = [xPDO\Transport\xPDOTransport::PACKAGE_ACTION => xPDO\Transport\xPDOTransport::ACTION_INSTALL];
+foreach (['tables', 'permissions'] as $resolver) {
+    (static function () use ($object, $options, $resolver) { require dirname(__DIR__, 2) . '/_build/resolvers/resolve.' . $resolver . '.php'; })();
+}
+$policy = $modx->getObject(M\modAccessPolicy::class, ['name' => 'ContentAgent']);
+$put(M\modAccessContext::class, ['target' => 'mgr', 'principal_class' => M\modUserGroup::class, 'principal' => 2, 'policy' => $policy->get('id')], ['authority' => 9999]);
+$modx->getObject(M\modUser::class, ['username' => 'redakteur'])->changePassword('test-redakteur-1', '', false);
 
 // ContentBlocks: eigene IDs ab 900
 $field = static fn (int $id, string $input, string $name, array $more = []) => $put('cbField', ['id' => $id], $more + [

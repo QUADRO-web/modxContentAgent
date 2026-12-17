@@ -7,4 +7,5 @@ require __DIR__ . '/bootstrap.php';
 
 $modx = agentModx();
 $user = $modx->getObject(MODX\Revolution\modUser::class, ['username' => $argv[1] ?? 'redakteur']) ?: exit("Diesen Benutzer gibt es nicht.\n");
-echo (new ContentAgent\Security\Tokens($modx))->issue((int) $user->get('id'), 'Test', 86400) . "\n";
+$tokens = new ContentAgent\Security\Tokens($modx);
+echo $tokens->issue($tokens->connect((int) $user->get('id'), 'test', 'Test', 'localhost', 86400), 'access', 86400) . "\n";

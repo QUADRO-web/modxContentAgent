@@ -19,7 +19,7 @@ class LogEntry extends \ContentAgent\Model\LogEntry
         array (
             'createdon' => NULL,
             'user_id' => 0,
-            'token_id' => 0,
+            'connection_id' => 0,
             'tool' => '',
             'resource_id' => 0,
             'status' => 'ok',
@@ -45,7 +45,7 @@ class LogEntry extends \ContentAgent\Model\LogEntry
                 'default' => 0,
                 'index' => 'index',
             ),
-            'token_id' => 
+            'connection_id' => 
             array (
                 'dbtype' => 'int',
                 'precision' => '10',

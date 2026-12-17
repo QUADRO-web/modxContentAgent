@@ -1,20 +1,66 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <model package="ContentAgent\Model\" baseClass="xPDO\Om\xPDOSimpleObject" platform="mysql" defaultEngine="InnoDB" version="3.0">
-    <!-- Zugriffs-Tokens. Das Token selbst wird nie gespeichert, nur sein SHA-256-Hash. -->
-    <object class="Token" table="contentagent_tokens" extends="xPDO\Om\xPDOSimpleObject">
+    <!-- Bekannte Anwendungen: selbst registriert oder aus dem Dokument unter ihrer Client-ID (URL) -->
+    <object class="Client" table="contentagent_clients" extends="xPDO\Om\xPDOSimpleObject">
+        <field key="client_id" dbtype="varchar" precision="191" phptype="string" null="false" default="" index="unique" />
+        <field key="name" dbtype="varchar" precision="100" phptype="string" null="false" default="" />
+        <field key="redirect_uris" dbtype="text" phptype="json" null="true" />
+        <field key="createdon" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="fetchedon" dbtype="datetime" phptype="datetime" null="true" />
+
+        <index alias="client_id" name="client_id" primary="false" unique="true" type="BTREE">
+            <column key="client_id" length="" collation="A" null="false" />
+        </index>
+    </object>
+
+    <!-- Anmeldecodes, gültig für eine Minute und einmal verwendbar. Gespeichert wird nur der Hash. -->
+    <object class="Code" table="contentagent_codes" extends="xPDO\Om\xPDOSimpleObject">
         <field key="hash" dbtype="char" precision="64" phptype="string" null="false" default="" index="unique" />
-        <field key="user_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
-        <field key="name" dbtype="varchar" precision="191" phptype="string" null="false" default="" />
+        <field key="user_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
+        <field key="client_id" dbtype="varchar" precision="191" phptype="string" null="false" default="" />
+        <field key="client_name" dbtype="varchar" precision="100" phptype="string" null="false" default="" />
+        <field key="redirect_uri" dbtype="text" phptype="string" null="true" />
+        <field key="challenge" dbtype="varchar" precision="64" phptype="string" null="false" default="" />
         <field key="createdon" dbtype="datetime" phptype="datetime" null="true" />
         <field key="expireson" dbtype="datetime" phptype="datetime" null="true" />
         <field key="usedon" dbtype="datetime" phptype="datetime" null="true" />
-        <field key="revokedon" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="connection_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
 
         <index alias="hash" name="hash" primary="false" unique="true" type="BTREE">
             <column key="hash" length="" collation="A" null="false" />
         </index>
+    </object>
+
+    <!-- Verbindung eines Benutzers mit einer Anwendung. Wird sie getrennt, gelten alle ihre Tokens nicht mehr. -->
+    <object class="Connection" table="contentagent_connections" extends="xPDO\Om\xPDOSimpleObject">
+        <field key="user_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
+        <field key="client_id" dbtype="varchar" precision="191" phptype="string" null="false" default="" />
+        <field key="client_name" dbtype="varchar" precision="100" phptype="string" null="false" default="" />
+        <field key="host" dbtype="varchar" precision="191" phptype="string" null="false" default="" />
+        <field key="createdon" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="usedon" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="expireson" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="revokedon" dbtype="datetime" phptype="datetime" null="true" />
+
         <index alias="user_id" name="user_id" primary="false" unique="false" type="BTREE">
             <column key="user_id" length="" collation="A" null="false" />
+        </index>
+    </object>
+
+    <!-- Tokens einer Verbindung. Das Token selbst wird nie gespeichert, nur sein SHA-256-Hash. -->
+    <object class="Token" table="contentagent_tokens" extends="xPDO\Om\xPDOSimpleObject">
+        <field key="hash" dbtype="char" precision="64" phptype="string" null="false" default="" index="unique" />
+        <field key="connection_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
+        <field key="kind" dbtype="varchar" precision="10" phptype="string" null="false" default="access" />
+        <field key="createdon" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="expireson" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="rotatedon" dbtype="datetime" phptype="datetime" null="true" />
+
+        <index alias="hash" name="hash" primary="false" unique="true" type="BTREE">
+            <column key="hash" length="" collation="A" null="false" />
+        </index>
+        <index alias="connection_id" name="connection_id" primary="false" unique="false" type="BTREE">
+            <column key="connection_id" length="" collation="A" null="false" />
         </index>
     </object>
 
@@ -22,7 +68,7 @@
     <object class="LogEntry" table="contentagent_log" extends="xPDO\Om\xPDOSimpleObject">
         <field key="createdon" dbtype="datetime" phptype="datetime" null="true" index="index" />
         <field key="user_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
-        <field key="token_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
+        <field key="connection_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
         <field key="tool" dbtype="varchar" precision="50" phptype="string" null="false" default="" />
         <field key="resource_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
         <field key="status" dbtype="varchar" precision="30" phptype="string" null="false" default="ok" />
@@ -45,11 +91,11 @@
         <field key="hash" dbtype="char" precision="64" phptype="string" null="false" default="" index="unique" />
         <field key="browser" dbtype="char" precision="64" phptype="string" null="false" default="" />
         <field key="user_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
-        <field key="token_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
+        <field key="connection_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
         <field key="field_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
         <field key="resource_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
         <field key="folder" dbtype="varchar" precision="255" phptype="string" null="false" default="" />
-        <field key="max_files" dbtype="int" precision="3" attributes="unsigned" phptype="integer" null="false" default="1" />
+        <field key="max_files" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
         <field key="files" dbtype="text" phptype="json" null="true" />
         <field key="createdon" dbtype="datetime" phptype="datetime" null="true" />
         <field key="expireson" dbtype="datetime" phptype="datetime" null="true" />
