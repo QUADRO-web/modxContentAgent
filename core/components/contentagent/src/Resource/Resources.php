@@ -328,6 +328,7 @@ class Resources
 
     private function editable(int $id, string $revision, bool $confirmLive): modResource
     {
+        $this->serialize($id);
         $resource = $this->find($id);
         if (!$this->modx->hasPermission('edit_document') || !$this->modx->hasPermission('save_document') || !$resource->checkPolicy(['save' => true])) {
             throw new AgentException(AgentException::DENIED, 'Du darfst diese Seite nicht bearbeiten.');
@@ -345,6 +346,20 @@ class Resources
         }
 
         return $resource;
+    }
+
+    /**
+     * Agenten rufen Werkzeuge auch gleichzeitig auf. Änderungen an derselben Seite laufen deshalb
+     * nacheinander, sonst bestünden zwei Aufrufe die Prüfung der revision. Frei wird die Sperre
+     * am Ende der Anfrage mit der Datenbankverbindung.
+     */
+    private function serialize(int $id): void
+    {
+        $name = $this->modx->quote(substr('contentagent_' . md5((string) $this->modx->getOption('dbname')), 0, 45) . '_' . $id);
+        $statement = $this->modx->query('SELECT GET_LOCK(' . $name . ', 15)');
+        if (!$statement || (int) $statement->fetchColumn() !== 1) {
+            throw new AgentException(AgentException::LOCKED, 'Die Seite wird gerade von einem anderen Aufruf geändert. Bitte gleich noch einmal versuchen.');
+        }
     }
 
     /** Wer die Seite im Manager offen hat. MODX selbst würde Sperren mit dem Recht steal_locks übernehmen. */
@@ -624,7 +639,7 @@ class Resources
             'revision' => $this->revision($resource),
             'edit_url' => rtrim((string) $this->modx->getOption('site_url'), '/') . $this->modx->getOption('manager_url') . '?a=resource/update&id=' . $resource->get('id'),
         ];
-        if ($warnings = array_values(array_unique($this->service->values()->warnings))) {
+        if ($warnings = $this->service->warnings()) {
             $result['warnings'] = $warnings;
         }
 

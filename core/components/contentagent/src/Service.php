@@ -68,6 +68,12 @@ class Service
         return $this->parts['resources'] ??= new Resources($this, $this->modx);
     }
 
+    /** Hinweise aus der letzten Änderung. @return string[] */
+    public function warnings(): array
+    {
+        return isset($this->parts['values']) ? array_values(array_unique($this->parts['values']->warnings)) : [];
+    }
+
     /** Startblöcke, die ContentBlocks einer neuen Seite mit diesem Template gibt. */
     public function defaultBlocks(modResource $resource): string
     {

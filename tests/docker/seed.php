@@ -26,6 +26,18 @@ if ($plugin = $modx->getObject(M\modPlugin::class, ['name' => 'imageOptimOnUploa
 }
 $put(M\modNamespace::class, ['name' => 'contentagent'], ['path' => '{core_path}components/contentagent/', 'assets_path' => '{assets_path}components/contentagent/']);
 
+// Tabellen und Recht von ContentAgent; „autor“ bekommt es nicht
+$modx->addPackage('ContentAgent\\Model', MODX_CORE_PATH . 'components/contentagent/src/', null, 'ContentAgent\\');
+foreach ([ContentAgent\Model\Token::class, ContentAgent\Model\LogEntry::class] as $class) {
+    $modx->getManager()->createObjectContainer($class);
+}
+$template = $put(M\modAccessPolicyTemplate::class, ['name' => 'ContentAgentTemplate'], ['template_group' => 1, 'lexicon' => 'permissions']);
+$put(M\modAccessPermission::class, ['template' => $template->get('id'), 'name' => 'contentagent_use'], ['description' => 'contentagent_use', 'value' => true]);
+$policy = $put(M\modAccessPolicy::class, ['name' => 'ContentAgent'], ['template' => $template->get('id'), 'parent' => 0, 'class' => '', 'data' => ['contentagent_use' => true]]);
+foreach ([1, 2] as $userGroup) {
+    $put(M\modAccessContext::class, ['target' => 'mgr', 'principal_class' => M\modUserGroup::class, 'principal' => $userGroup, 'policy' => $policy->get('id')], ['authority' => 9999]);
+}
+
 // ContentBlocks: eigene IDs ab 900
 $field = static fn (int $id, string $input, string $name, array $more = []) => $put('cbField', ['id' => $id], $more + [
     'input' => $input, 'name' => $name, 'description' => '', 'template' => '[[+value]]', 'properties' => '{}', 'availability' => '[]', 'layouts' => '', 'settings' => '[]', 'parent' => 0, 'category' => 1, 'sortorder' => $id,

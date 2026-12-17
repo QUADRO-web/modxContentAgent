@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model package="ContentAgent\Model\" baseClass="xPDO\Om\xPDOSimpleObject" platform="mysql" defaultEngine="InnoDB" version="3.0">
+    <!-- Zugriffs-Tokens. Das Token selbst wird nie gespeichert, nur sein SHA-256-Hash. -->
+    <object class="Token" table="contentagent_tokens" extends="xPDO\Om\xPDOSimpleObject">
+        <field key="hash" dbtype="char" precision="64" phptype="string" null="false" default="" index="unique" />
+        <field key="user_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
+        <field key="name" dbtype="varchar" precision="191" phptype="string" null="false" default="" />
+        <field key="createdon" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="expireson" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="usedon" dbtype="datetime" phptype="datetime" null="true" />
+        <field key="revokedon" dbtype="datetime" phptype="datetime" null="true" />
+
+        <index alias="hash" name="hash" primary="false" unique="true" type="BTREE">
+            <column key="hash" length="" collation="A" null="false" />
+        </index>
+        <index alias="user_id" name="user_id" primary="false" unique="false" type="BTREE">
+            <column key="user_id" length="" collation="A" null="false" />
+        </index>
+    </object>
+
+    <!-- Jeder Werkzeugaufruf: wer, wann, was, mit welchem Ergebnis. Änderungen nur als Kurzfassung. -->
+    <object class="LogEntry" table="contentagent_log" extends="xPDO\Om\xPDOSimpleObject">
+        <field key="createdon" dbtype="datetime" phptype="datetime" null="true" index="index" />
+        <field key="user_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
+        <field key="token_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
+        <field key="tool" dbtype="varchar" precision="50" phptype="string" null="false" default="" />
+        <field key="resource_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" index="index" />
+        <field key="status" dbtype="varchar" precision="30" phptype="string" null="false" default="ok" />
+        <field key="summary" dbtype="text" phptype="string" null="true" />
+        <field key="duration" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false" default="0" />
+
+        <index alias="createdon" name="createdon" primary="false" unique="false" type="BTREE">
+            <column key="createdon" length="" collation="A" null="true" />
+        </index>
+        <index alias="user_id" name="user_id" primary="false" unique="false" type="BTREE">
+            <column key="user_id" length="" collation="A" null="false" />
+        </index>
+        <index alias="resource_id" name="resource_id" primary="false" unique="false" type="BTREE">
+            <column key="resource_id" length="" collation="A" null="false" />
+        </index>
+    </object>
+</model>

@@ -1,6 +1,6 @@
 # ContentAgent – Architekturplan
 
-Stand: 17.12.2026 · Schritt 2 von 6 fertig
+Stand: 17.12.2026 · Schritt 3 von 6 fertig
 
 ContentAgent ist ein MODX-3-Extra mit eingebautem MCP-Server. Redakteure verbinden Claude oder einen anderen MCP-fähigen Agenten mit ihrer Website und bearbeiten dort Ressourcen, ContentBlocks-Inhalte und Bilder mit ihren eigenen MODX-Rechten.
 
@@ -12,7 +12,7 @@ ContentAgent ist ein MODX-3-Extra mit eingebautem MCP-Server. Redakteure verbind
 | Voraussetzungen | MODX ab 3.0, PHP ab 8.1, ContentBlocks. Entwickelt wird gegen `kickstart-ai` (MODX 3.2.4, ContentBlocks 1.15.3). |
 | Aufbau | Wie SiteFeedback, das neueste eigene MODX-3-Extra: Namespace mit `bootstrap.php`, PSR-4-Klassen in `src/`, eigenes Build-Skript mit `_build/config.json`. |
 | MCP-Protokoll | Eigene, schlanke Umsetzung. Das offizielle PHP-SDK verlangt PHP 8.2 und gilt laut README bis zur ersten Hauptversion als experimentell. |
-| Protokollversionen | Die zustandslose Fassung 2026-07-28 und die älteren mit `initialize`. Welche Claude gerade spricht, war in der Dokumentation nicht zu finden. |
+| Protokollversionen | Die zustandslose Fassung 2026-07-28 und die älteren ab 2025-03-26 mit `initialize`. Gemessen: Claude Code 2.1.348 spricht 2026-07-28, der MCP Inspector 2.19 im Kommandozeilenmodus eine ältere. Für claude.ai ist es noch offen. |
 | Löschen | Kein Werkzeug zum Löschen von Ressourcen oder Dateien in Version 1. |
 
 ## 2. Ordnerstruktur
@@ -149,6 +149,8 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 - **Manager-Seite:** Verbindungen ansehen und trennen, Protokoll, Verbindungsprüfung.
 - **Inhalte:** HTML Purifier entfernt Skripte und Event-Handler. Neue MODX-Tags werden abgelehnt, ausgenommen Links wie `[[~12]]`. Vorhandene Tags in unveränderten Blöcken bleiben erhalten.
 - **Uploads:** Echter Dateityp wird geprüft, Token mit 256 Bit, nur der Hash gespeichert, gebunden an Benutzer und Ziel.
+- **Gleichzeitige Aufrufe:** Änderungen an derselben Seite laufen nacheinander (Datenbank-Sperre je Seite). Sonst könnten zwei Aufrufe mit derselben `revision` einander überschreiben.
+- **Protokoll:** Jeder Werkzeugaufruf wird mit Benutzer, Seite, Ergebnis und Kurzfassung gespeichert, ohne vollständige Inhalte.
 - **Limits:** Aufrufe je Benutzer, Anmeldeversuche, Inhaltsgröße.
 
 ## 8. Datenmodell
@@ -176,9 +178,9 @@ Viele Templates liefern die Bilder zusätzlich über pThumb als WebP aus. Schrit
 
 1. **Plan** (dieses Dokument)
 2. **Extra und Lesen** (fertig): Docker-Testumgebung, Grundgerüst, Rechte-Test, lesende Funktionen, Anlegen und Bearbeiten mit ContentBlocks, Zuschnitte für vorhandene Bilder
-3. **MCP-Server:** alle Werkzeuge außer Upload, mit Test-Token, Prüfung im MCP Inspector
+3. **MCP-Server** (fertig): alle Werkzeuge außer Upload, mit Test-Token, Prüfung im MCP Inspector
 4. **Bild-Upload**
 5. **OAuth und Manager-Seite**
-6. **Härtung, Bildoptimierung, Anleitungen**, Transport-Paket 1.0.0
+6. **Härtung** (HTTPS-Pflicht, Limits, Aufbewahrung des Protokolls), **Bildoptimierung, Anleitungen**, Transport-Paket 1.0.0
 
 Pflichttests: fremder Kontext und fremde Ressourcengruppe, gesperrte Ressource, veraltete `revision`, unveränderte Nachbarblöcke, verschiedene Zuschnitte je Feld, Repeater und verschachtelte Layouts, abgelaufener und wiederverwendeter Upload-Link, falscher Dateityp, zu große Datei.
